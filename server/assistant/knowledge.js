@@ -78,7 +78,7 @@ export async function retrieve(question, { includeProducts = true } = {}){
     db.query(`select slug, title from legal_pages where published`),
     includeProducts
       ? db.query(`select p.*, l.name as license_name, l.summary as license_summary from products p left join licenses l on l.id = p.license_id
-          where p.status = 'published' order by p.kind, p.sort limit 40`)
+          where p.status = 'published' and p.kind = 'artzz' order by p.sort limit 40`)   // the store shows Artzz only
       : Promise.resolve([])
   ]);
   const site = siteAll && Array.isArray(siteAll.images) ? { ...siteAll, images: siteAll.images.filter(i => i.hidden !== true) } : siteAll;   // hidden pieces are not talked about
@@ -87,7 +87,7 @@ export async function retrieve(question, { includeProducts = true } = {}){
     products = productsRows.map(p => {
       const price = (cur) => { const pr = priceFor(p, cur); return pr.free ? 'free' : pr.available ? `${formatMoney(pr.amount, cur)}${pr.onSale ? ` (sale, normally ${formatMoney(pr.compareAt, cur)})` : ''}` : null; };
       const inr = price('INR'), usd = price('USD');
-      return `- ${p.title} [${p.kind === 'artzz' ? 'Artzz gallery' : 'Artifacts project'}] ${p.sellable && p.kind !== 'artifacts' ? `price: ${inr || 'n/a'} in India, ${usd || 'n/a'} elsewhere` : 'view only, not for sale'}${p.license_name ? `; license: ${p.license_name}${p.license_summary ? ` (${p.license_summary})` : ''}` : ''}; link: /?product=${p.slug}${p.summary ? `; about: ${p.summary.slice(0, 200)}` : ''}`;
+      return `- ${p.title} [Artzz gallery] ${p.sellable ? `price: ${inr || 'n/a'} in India, ${usd || 'n/a'} elsewhere` : 'view only, not for sale'}${p.license_name ? `; license: ${p.license_name}${p.license_summary ? ` (${p.license_summary})` : ''}` : ''}; link: /?product=${p.slug}${p.summary ? `; about: ${p.summary.slice(0, 200)}` : ''}`;
     });
   }
   const context = [

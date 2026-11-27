@@ -59,11 +59,21 @@ export async function publicConfig(ctx){
 // JSON file; seeded from server/portfolio-seed.json the first time.
 // One-time additions to the owner's saved skills (e.g. the DevOps & tools skills): added once, only what is missing by name,
 // then marked done in the document, so a skill the owner later removes is never added back.
-/** the document with the one-time skill additions applied, or null when there is nothing to do (pure: tested) */
+/** the document with the one-time skill changes applied, or null when there is nothing to do (pure: tested) */
 export function addSkills(value, add = SKILLS_ADDITIONS){
-  if (!value || !add?.categories?.length || value.skillsAdded === add.id || !value.skills || !Array.isArray(value.skills.categories)) return null;
-  let categories = value.skills.categories, changed = false;
+  if (!value || !add?.id || value.skillsAdded === add.id) return null;
+  const hasSkills = !!value.skills && Array.isArray(value.skills.categories);
+  if (!hasSkills && !value.about) return null;   // nothing saved: the built-in defaults are shown as they are
   const low = (x) => String(x || '').toLowerCase();
+  let categories = hasSkills ? value.skills.categories : [], changed = false;
+  // 0. removals: whole categories, then single skills wherever they are
+  const dropCats = new Set((add.remove?.categories || []).map(low)), dropItems = new Set((add.remove?.items || []).map(low));
+  if (dropCats.size || dropItems.size){
+    const next = categories.filter(c => !dropCats.has(low(c.name)))
+      .map(c => { const items = (c.items || []).filter(i => !dropItems.has(low(i?.name))); return items.length === (c.items || []).length ? c : { ...c, items }; })
+      .filter(c => (c.items || []).length);
+    if (next.length !== categories.length || next.some((c, k) => c !== categories[k])){ categories = next; changed = true; }
+  }
   // 1. moves: a skill in the wrong category goes to the right one (as the owner left it)
   for (const mv of add.moves || []){
     const to = categories.findIndex(c => low(c.name) === low(mv.to)); if (to < 0) continue;
@@ -76,7 +86,7 @@ export function addSkills(value, add = SKILLS_ADDITIONS){
     }
   }
   // 2. additions: only what is missing anywhere
-  for (const cat of add.categories){
+  for (const cat of add.categories || []){
     if (!cat) continue;
     const have = new Set(categories.flatMap(c => Array.isArray(c.items) ? c.items : []).map(i => String(i?.name || '').toLowerCase()));
     const missing = cat.items.filter(i => !have.has(i.name.toLowerCase())).map(i => ({ ...i }));
@@ -93,8 +103,24 @@ export function addSkills(value, add = SKILLS_ADDITIONS){
     const next = [...lead, ...items.filter(i => !lead.includes(i))];
     if (next.some((x, k) => x !== items[k])){ categories = categories.map((c, k) => k === at ? { ...c, items: next } : c); changed = true; }
   }
+  // 4. About story: the earlier built-in bio / journey become the current ones; removed steps leave an owner's own journey
+  let about = value.about;
+  const ab = add.about;
+  if (ab && about && typeof about === 'object'){
+    if (ab.oldBio && about.bio === ab.oldBio){ about = { ...about, bio: ABOUT_DEFAULT.bio }; changed = true; }
+    const steps = Array.isArray(about.journey?.steps) ? about.journey.steps : null;
+    if (steps){
+      const titles = steps.map(s => s?.title);
+      if (ab.oldSteps && titles.length === ab.oldSteps.length && titles.every((t, k) => t === ab.oldSteps[k])){
+        about = { ...about, journey: { ...about.journey, steps: structuredClone(ABOUT_DEFAULT.journey.steps) } }; changed = true;
+      } else if (ab.dropSteps?.length){
+        const drop = new Set(ab.dropSteps.map(low)), kept = steps.filter(s => !drop.has(low(s?.title)));
+        if (kept.length !== steps.length){ about = { ...about, journey: { ...about.journey, steps: kept } }; changed = true; }
+      }
+    }
+  }
   if (!changed) return null;   // nothing to do: no write
-  return { ...value, skills: { ...value.skills, categories }, skillsAdded: add.id };
+  return { ...value, ...(hasSkills ? { skills: { ...value.skills, categories } } : {}), ...(about !== value.about ? { about } : {}), skillsAdded: add.id };
 }
 async function withSkillAdditions(value, revision){
   const next = addSkills(value); if (!next) return { value, revision };

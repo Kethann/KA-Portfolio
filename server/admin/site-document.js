@@ -30,10 +30,11 @@ export const STATS_DEFAULT = { enabled: true, items: [{ label: 'Projects', value
 // About > Skills: a resume-style board, one card per category. Each skill shows a logo tile (a short code on
 // its colour), a 0-5 level (0 hides the meter) and a one-line note. The homepage keeps an identical copy
 // (DEFAULT_SKILLS in index.html) for its first paint, before /api/portfolio answers.
+// The icon list stays wide so documents saved earlier still validate; the defaults are design and graphics only.
 export const SKILL_ICONS = ['design', 'arts', 'motion', 'video', 'ai', 'languages', 'frontend', 'backend', 'database', 'apis', 'tools', 'star'];
 const sk = (name, code, color, level, note) => ({ name, code, color, level, note, logo: '', logoUrl: '' });
 export const SKILLS_DEFAULT = {
-  enabled: true, title: 'Skills', intro: 'Design, motion, video and code: the tools and crafts behind every frame and every build',
+  enabled: true, title: 'Skills', intro: 'Design, motion and video: the tools and crafts behind every frame',
   categories: [
     { name: 'Design', icon: 'design', items: [
       sk('Photoshop', 'Ps', '#31A8FF', 5, 'Compositing and retouching every key-art layer'),
@@ -44,65 +45,18 @@ export const SKILLS_DEFAULT = {
     { name: 'Motion design', icon: 'motion', items: [
       sk('After Effects', 'Ae', '#9999FF', 4, 'Motion posters, title animation and compositing'),
       sk('Motion posters', 'Mp', '#C792FF', 4, 'Key art brought to life for launches'),
-      sk('Kinetic typography', 'Kt', '#7FD4FF', 4, 'Titles, credits and lyric sequences'),
-      sk('Lottie & web motion', 'Lt', '#00DDB3', 3, 'Lightweight animation for sites and apps') ] },
+      sk('Kinetic typography', 'Kt', '#7FD4FF', 4, 'Titles, credits and lyric sequences') ] },
     { name: 'Video', icon: 'video', items: [
       sk('Premiere Pro', 'Pr', '#EA77FF', 4, 'Teasers, promos and social cut-downs'),
       sk('Adobe Media Encoder', 'Me', '#8F8FFF', 4, 'Batch exports for every platform and format'),
       sk('Teaser & promo edits', 'Te', '#FF7A59', 4, 'Pacing, music and story in seconds'),
       sk('Social cut-downs', 'Sc', '#FFB347', 4, 'Reels, shorts and stories from one master') ] },
-    { name: 'AI & generative', icon: 'ai', items: [
-      sk('Adobe Firefly', 'Ff', '#FF4F3F', 4, 'Concept frames, textures and extensions'),
-      sk('Generative Fill', 'Gf', '#31A8FF', 4, 'Extending and repairing plates inside Photoshop'),
-      sk('AI-assisted upscaling', 'Up', '#FFD166', 3, 'Print-size masters from small sources') ] },
-    { name: 'AI tools', icon: 'ai', items: [
-      sk('Claude', 'Cl', '#D97757', 4, 'Writing, research and reasoning'), sk('Claude Code', 'CC', '#D97757', 4, 'Agentic coding in the terminal and editor'),
-      sk('Codex', 'Cx', '#FFFFFF', 3, 'OpenAI coding agent'), sk('Antigravity', 'Ag', '#4285F4', 3, 'Agent-first development platform'),
-      sk('GitHub Copilot', 'Co', '#FFFFFF', 3, 'AI pair programming in the editor') ] },
     { name: 'Arts', icon: 'arts', items: [
       sk('Movie posters', 'Po', '#FF9438', 5, 'Theatrical key art from first look to release'),
       sk('Typography', 'Ty', '#E8AA82', 5, 'Custom title logos and lettering'),
       sk('Photo manipulation', 'Pm', '#FF6B4A', 5, 'Blending stars, sets and effects into one frame'),
       sk('Digital painting', 'Dp', '#C9864F', 4, 'Painted skies, light and texture passes'),
-      sk('Campaign design', 'Cd', '#FFD9B8', 4, 'One look across every format') ] },
-    { name: 'Languages', icon: 'languages', items: [
-      sk('JavaScript', 'JS', '#F7DF1E', 4, ''), sk('TypeScript', 'TS', '#3178C6', 4, ''), sk('Python', 'Py', '#3776AB', 3, ''),
-      sk('HTML', 'HT', '#E34F26', 4, ''), sk('CSS', 'CSS', '#1572B6', 4, ''), sk('SQL', 'SQL', '#CC8A3B', 3, '') ] },
-    { name: 'Frontend', icon: 'frontend', items: [
-      sk('React', 'Re', '#61DAFB', 4, 'Components, hooks and state'), sk('Three.js', '3D', '#FFFFFF', 4, 'WebGL scenes and shaders'),
-      sk('GSAP', 'Gs', '#88CE02', 4, 'Timeline animation'), sk('Vite', 'Vi', '#646CFF', 4, 'Builds and dev tooling'),
-      sk('Tailwind CSS', 'Tw', '#38BDF8', 3, 'Utility-first styling'), sk('Streamlit', 'St', '#FF4B4B', 3, 'Python data apps and dashboards') ] },
-    { name: 'Backend', icon: 'backend', items: [
-      sk('Node.js', 'No', '#5FA04E', 4, 'APIs, jobs and servers'), sk('Cloudflare Workers', 'Cf', '#F38020', 3, 'Edge functions and R2 storage'),
-      sk('Vercel', 'Vc', '#EDEBE8', 3, 'Serverless deploys'),
-      sk('Render', 'Rn', '#FFFFFF', 3, 'Web services, workers and deploys'), sk('Netlify', 'Nf', '#00C7B7', 3, 'Static sites, previews and functions') ] },
-    { name: 'Database', icon: 'database', items: [
-      sk('PostgreSQL', 'Pg', '#4169E1', 3, ''), sk('SQLite', 'Sq', '#0F80CC', 3, ''), sk('Cloudflare D1', 'D1', '#F38020', 3, ''), sk('Cloudflare R2', 'R2', '#F38020', 3, 'Object storage for images and downloads'),
-      sk('Supabase', 'Sb', '#3ECF8E', 3, ''), sk('Firebase', 'Fb', '#FFCA28', 3, '') ] },
-    { name: 'APIs', icon: 'apis', items: [
-      sk('REST APIs', 'API', '#8B8BFF', 4, 'Designing and consuming JSON APIs'), sk('Razorpay', 'Rp', '#3395FF', 4, 'Payments, webhooks and refunds'),
-      sk('AI APIs', 'AI', '#D97757', 4, 'Gemini and Claude assistants'), sk('Webhooks', 'Wh', '#C73A63', 3, 'Signed event delivery'),
-      sk('Email (SMTP)', '@', '#9AA3AF', 3, 'Receipts, alerts and auto-replies'), sk('ipstack', 'IP', '#38BDF8', 3, 'IP geolocation for visitor insights') ] },
-    { name: 'DevOps & tools', icon: 'tools', items: [
-      sk('Docker', 'Dk', '#2496ED', 3, 'Containers, images and compose setups'), sk('Kubernetes', 'K8', '#326CE5', 2, 'Deployments, services and scaling'),
-      sk('CI/CD pipelines', 'CI', '#22C55E', 3, 'Automated build, test and deploy'), sk('Playwright', 'Pw', '#45BA4B', 3, 'End-to-end browser testing across Chromium, Firefox and WebKit'), sk('Linux', 'Lx', '#FCC624', 3, 'Shell, servers and administration'),
-      sk('Networking', 'Nw', '#38BDF8', 3, 'TCP/IP, DNS, HTTP and routing'), sk('Git', 'Gt', '#F05032', 4, 'Version control, branching and merges'),
-      sk('GitHub', 'GH', '#E6EDF3', 4, 'Repositories, pull requests and Actions'),
-      sk('Cloudflared', 'Cf', '#F38020', 3, 'Secure tunnels from local servers to the web') ] },
-    { name: 'Robotics', icon: 'tools', items: [
-      sk('ROS', 'ROS', '#8FA8CC', 3, 'Robot Operating System nodes, topics and tooling'),
-      sk('RViz', 'RV', '#5FB3E4', 3, 'Visualising robot models, sensors and maps in 3D'),
-      sk('Model training', 'Mt', '#C792FF', 3, 'Training robot perception and control models'), sk('Inference', 'If', '#7FD4FF', 3, 'Running trained models on the robot in real time'),
-      sk('Validation', 'Va', '#4FD08A', 3, 'Testing models against held-out data and real runs'), sk('Datasets', 'Ds', '#F5C451', 3, 'Collecting, labelling and curating training data'),
-      sk('Vision-based navigation', 'Vn', '#FFB347', 3, 'Camera-driven models that guide a robot'),
-      sk('Sensor integrations', 'Se', '#7FD4FF', 3, 'Wiring, reading and calibrating robot sensors'),
-      sk('Arduino Nano', 'An', '#00A3AD', 3, 'Compact microcontroller builds and firmware') ] },
-    { name: 'Data & ML', icon: 'ai', items: [
-      sk('Power BI', 'BI', '#F2C811', 3, 'Dashboards and reports from live data'),
-      sk('NumPy', 'Np', '#4DABCF', 3, 'Arrays and numerical computing'), sk('pandas', 'Pd', '#E70488', 3, 'Tables, cleaning and analysis'),
-      sk('Matplotlib', 'Mp', '#4C9BE8', 3, 'Charts and plots'), sk('OpenCV', 'Cv', '#5C3EE8', 3, 'Computer vision and image processing'),
-      sk('scikit-learn', 'Sk', '#F7931E', 3, 'Classic machine learning'), sk('TensorFlow', 'Tf', '#FF6F00', 3, 'Neural networks and training'),
-      sk('PyTorch', 'Pt', '#EE4C2C', 3, 'Deep learning models'), sk('Flask', 'Fl', '#FFFFFF', 3, 'Lightweight Python web APIs') ] }
+      sk('Campaign design', 'Cd', '#FFD9B8', 4, 'One look across every format') ] }
   ]
 };
 export const SKILL_LIMITS = { categories: 14, items: 24 };
@@ -129,23 +83,29 @@ function httpUrl(u){ try { return ['https:', 'http:'].includes(new URL(u).protoc
 
 // `current` is the stored document, `seed` the shipped one: an image without its own upload must be
 // one of the site's exported originals (known widths), found in either.
-/** skills added to sites that already have their own list (once each, by name; see handlers/public.js) */
-export const SKILLS_ADDITIONS = { id: 'skills-2026-10j',
-  categories: [
-    { name: 'Design', icon: 'design', items: SKILLS_DEFAULT.categories.find(c => c.name === 'Design').items.filter(i => i.name === 'Blender') },
-    SKILLS_DEFAULT.categories.find(c => c.name === 'DevOps & tools'),
-    { name: 'Backend', icon: 'backend', items: SKILLS_DEFAULT.categories.find(c => c.name === 'Backend').items.filter(i => ['Render', 'Netlify'].includes(i.name)) },
-    SKILLS_DEFAULT.categories.find(c => c.name === 'AI tools'),
-    { name: 'APIs', icon: 'apis', items: SKILLS_DEFAULT.categories.find(c => c.name === 'APIs').items.filter(i => i.name === 'ipstack') },
-    // on an existing site the libraries get their own category (they are added only where none of them exists yet)
-    { name: 'Python libraries', icon: 'languages', items: SKILLS_DEFAULT.categories.find(c => c.name === 'Data & ML').items.filter(i => ['NumPy', 'pandas', 'Matplotlib', 'OpenCV', 'scikit-learn', 'TensorFlow', 'PyTorch', 'Flask'].includes(i.name)) },
-    { name: 'Frontend', icon: 'frontend', items: SKILLS_DEFAULT.categories.find(c => c.name === 'Frontend').items.filter(i => i.name === 'Streamlit') },
-    { name: 'Database', icon: 'database', items: SKILLS_DEFAULT.categories.find(c => c.name === 'Database').items.filter(i => i.name === 'Cloudflare R2') },
-    { ...SKILLS_DEFAULT.categories.find(c => c.name === 'Robotics'), items: SKILLS_DEFAULT.categories.find(c => c.name === 'Robotics').items.filter(i => ['ROS', 'RViz', 'Model training', 'Inference', 'Validation', 'Datasets', 'Vision-based navigation'].includes(i.name)) },
-  ],
-  // skills that belong in another category (moved, keeping the owner's edits), and names that lead their category
-  moves: [{ names: ['Render', 'Netlify'], to: 'Backend' }],
-  first: [{ category: 'Robotics', names: ['ROS', 'RViz', 'Model training', 'Inference', 'Validation', 'Datasets', 'Vision-based navigation'] }],
+/** one-time changes to sites that already have their own saved skills / About story (once, by id; see handlers/public.js).
+ *  The portfolio is design and graphics only: tech, web, AI and robotics skills and journey steps are removed. */
+export const SKILLS_ADDITIONS = { id: 'skills-2026-11-design-only',
+  categories: [],
+  moves: [],
+  first: [],
+  remove: {
+    categories: ['AI & generative', 'AI tools', 'Languages', 'Frontend', 'Backend', 'Database', 'APIs', 'DevOps & tools', 'Robotics', 'Data & ML', 'Python libraries'],
+    items: ['Lottie & web motion', 'Adobe Firefly', 'Generative Fill', 'AI-assisted upscaling', 'Claude', 'Claude Code', 'Codex', 'Antigravity', 'GitHub Copilot',
+      'JavaScript', 'TypeScript', 'Python', 'HTML', 'CSS', 'SQL', 'React', 'Three.js', 'GSAP', 'Vite', 'Tailwind CSS', 'Streamlit',
+      'Node.js', 'Cloudflare Workers', 'Vercel', 'Render', 'Netlify', 'PostgreSQL', 'SQLite', 'Cloudflare D1', 'Cloudflare R2', 'Supabase', 'Firebase',
+      'REST APIs', 'Razorpay', 'AI APIs', 'Webhooks', 'Email (SMTP)', 'ipstack', 'Docker', 'Kubernetes', 'CI/CD pipelines', 'Playwright', 'Linux',
+      'Networking', 'Git', 'GitHub', 'Cloudflared', 'ROS', 'RViz', 'Model training', 'Inference', 'Validation', 'Datasets', 'Vision-based navigation',
+      'Sensor integrations', 'Arduino Nano', 'Power BI', 'NumPy', 'pandas', 'Matplotlib', 'OpenCV', 'scikit-learn', 'TensorFlow', 'PyTorch', 'Flask']
+  },
+  about: {
+    // the earlier built-in bio is replaced only when the owner never changed it; a custom bio is the owner's to edit
+    oldBio: "I'm Kethan, based in India, working where art meets engineering. Since 2021 I have shaped the look of film campaigns and publicity for major theatrical releases across Indian and Hollywood cinema, and crafted interfaces and brand systems that feel effortless to use. On the engineering side I build full-stack web and application products with React, Node.js and cloud platforms, backed by APIs, databases and AI integrations. That technical grounding extends into robotics: ROS, Arduino Nano, sensor integration, vision-based navigation and model training, with Power BI turning raw data into clear stories. Every project is held to one standard: striking on screen and dependable underneath. Open to freelance work and full-time roles.",
+    // the earlier built-in journey is replaced as a whole when its steps are still the built-in ones
+    oldSteps: ['Graphic design', 'UI / UX design', 'Full-stack & apps', 'Robotics & AI', 'Now'],
+    // otherwise these steps are dropped from the owner's journey
+    dropSteps: ['UI / UX design', 'Full-stack & apps', 'Robotics & AI']
+  }
 };
 
 export function validateSiteDocument(input, current, seed){
