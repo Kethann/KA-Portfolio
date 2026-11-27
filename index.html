@@ -833,17 +833,16 @@ p, li{ text-wrap:pretty; }
 .contact-status:not(:empty){ padding:12px 16px; }
 .contact-status[data-state="ok"]{ color:#8fe0a8; background:rgba(143,224,168,0.08); border:1px solid rgba(143,224,168,0.18); }
 .contact-status[data-state="error"]{ color:#ff9c9c; background:rgba(255,156,156,0.08); border:1px solid rgba(255,156,156,0.18); }
-/* ---- contact send: paper rocket + 3D card turn (see KaRocket in the contact script) ---- */
-.contact-card{ perspective:1600px; }
-.cc-flip{ position:relative; z-index:1; transform-style:preserve-3d; }
-.cc-face{ -webkit-backface-visibility:hidden; backface-visibility:hidden; border-radius:20px; }
+/* ---- contact send: spinner on the button, then a soft cross-fade to the result (see KaSendFx) ---- */
+.cc-flip{ position:relative; z-index:1; }
+.cc-face{ border-radius:20px; }
 .cc-back{
-  position:absolute; inset:0; transform:rotateY(180deg); pointer-events:none;
+  position:absolute; inset:0; opacity:0; visibility:hidden; pointer-events:none;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
   padding:clamp(20px,4vw,40px); text-align:center;
 }
-.contact-card.is-flipped .cc-flip{ transform:rotateY(180deg); }
-.contact-card.is-flipped .cc-back{ pointer-events:auto; }
+.contact-card.is-flipped .cc-front{ opacity:0; visibility:hidden; }
+.contact-card.is-flipped .cc-back{ opacity:1; visibility:visible; pointer-events:auto; }
 .cc-icon{
   width:68px; height:68px; border-radius:50%; display:grid; place-items:center; margin-bottom:4px;
   border:1px solid currentColor; background:color-mix(in srgb, currentColor 12%, transparent);
@@ -854,35 +853,27 @@ p, li{ text-wrap:pretty; }
 .cc-back[data-state="success"]{ color:#8fe0a8; }
 .cc-back[data-state="error"]{ color:#ff9c9c; }
 .cc-back[data-state="success"] .cc-cross, .cc-back[data-state="error"] .cc-check{ display:none; }
-.contact-card.is-flipped .cc-check, .contact-card.is-flipped .cc-cross{ animation:ccDraw .5s .35s var(--ease-standard) forwards; }
+.contact-card.is-flipped .cc-icon{ animation:ccPop .45s .12s cubic-bezier(.34,1.56,.64,1) both; }
+.contact-card.is-flipped .cc-check, .contact-card.is-flipped .cc-cross{ animation:ccDraw .45s .3s var(--ease-standard) forwards; }
+@keyframes ccPop{ from{ transform:scale(.6); opacity:0; } to{ transform:scale(1); opacity:1; } }
 @keyframes ccDraw{ to{ stroke-dashoffset:0; } }
 .cc-result-title{ margin:0; font-family:var(--font-heading), ui-sans-serif, system-ui, sans-serif; font-size:var(--step-2); font-weight:600; color:var(--ink); outline:none; }
 .cc-result-text{ margin:0; max-width:46ch; color:var(--ink-dim); line-height:1.6; font-size:14.5px; }
 .cc-action{ margin-top:12px; }
 .cc-action::after{ content:none; }
 .contact-form.is-sending{ pointer-events:none; }
-.contact-submit.is-launched, .contact-submit.is-launched:disabled{ background:none; border-color:transparent; box-shadow:none; color:transparent; opacity:1; transition:none; }
-.contact-submit.is-launched::after{ opacity:0; }
-.contact-submit.is-sending{ opacity:.6; }
-/* Reduced motion: no rocket, no 3D turn -- a plain cross-fade between the form and the result. */
-.contact-card.cc-plain .cc-flip{ transform:none !important; transform-style:flat; }
-.contact-card.cc-plain .cc-back{ transform:none; opacity:0; visibility:hidden; transition:opacity .2s ease; }
-.contact-card.cc-plain .cc-front{ transition:opacity .2s ease; }
-.contact-card.cc-plain.is-flipped .cc-front{ opacity:0; visibility:hidden; }
-.contact-card.cc-plain.is-flipped .cc-back{ opacity:1; visibility:visible; }
-.contact-card.cc-plain .cc-check, .contact-card.cc-plain .cc-cross{ animation:none !important; stroke-dashoffset:0; }
-.rk-layer{ position:fixed; inset:0; z-index:85; pointer-events:none; overflow:hidden; }
-.rk-trail{ position:absolute; inset:0; width:100%; height:100%; }
-.rk-rocket{ position:absolute; left:0; top:0; will-change:transform,opacity; }
-.rk-rocket svg{ display:block; overflow:visible; }
-/* impact: a thin ring and a few small sparks -- no shadows or glow layers */
-.rk-ring{
-  position:absolute; width:48px; height:48px; margin:-24px 0 0 -24px; border-radius:50%;
-  border:1.5px solid rgba(255,196,146,0.8);
-  will-change:transform,opacity;
+/* sending: the arrow becomes a small spinner; the button stays readable (not the faded disabled look) */
+.contact-submit.is-sending, .contact-submit.is-sending:disabled{ opacity:.92; cursor:progress; transform:none; }
+.contact-submit.is-sending::after{
+  content:""; width:11px; height:11px; margin-left:10px; vertical-align:-1px; box-sizing:border-box;
+  border:2px solid currentColor; border-right-color:transparent; border-radius:50%;
+  animation:ccSpin .7s linear infinite; transform:none;
 }
-.rk-spark{ position:absolute; width:4px; height:4px; margin:-2px 0 0 -2px; border-radius:50%;
-  background:#ffc690; will-change:transform,opacity; }
+@keyframes ccSpin{ to{ transform:rotate(360deg); } }
+/* Reduced motion: no movement -- the result simply replaces the form, the icon is drawn at once */
+.contact-card.cc-plain .cc-icon{ animation:none; }
+.contact-card.cc-plain .cc-check, .contact-card.cc-plain .cc-cross{ animation:none !important; stroke-dashoffset:0; }
+@media (prefers-reduced-motion: reduce){ .contact-submit.is-sending::after{ animation-duration:1.6s; } }
 .field-error{
   display:none; font-family:'Manrope', ui-sans-serif, sans-serif; font-size:11.5px;
   letter-spacing:normal; text-transform:none; color:#ff9c9c; min-height:0;
@@ -16815,337 +16806,43 @@ window.addEventListener("ka-sequence-complete", function(){
   window.buildAboutWorkStrip = buildAboutWorkStrip;
 })();
 
-// ==================================================================== CONTACT: PAPER-ROCKET SEND ==
-// FORM -> SEND -> LAUNCH -> CURVED/WAVE FLIGHT (API request runs meanwhile) -> RETURN -> IMPACT ->
-// 3D FLIP -> SUCCESS / ERROR. The rocket is decoration only: the card turns to whatever the API
-// actually answered, and never earlier than the API answered.
-// Every timing/shape value below can be overridden without editing this file, e.g.
-//   window.KA_ROCKET_CONFIG = { launchMs: 600, wave: { amp: 22 }, easing: { return: "easeInOutCubic" } };
-// (set it in a script before this one, or in the console before sending). Fold stages: cfg.fold.
-var KaRocket = (function(){
+// ==================================================================== CONTACT: SEND ==
+// FORM -> SEND (the button shows a small spinner while the API answers) -> the form fades out and the
+// result fades in with a slight rise, its tick (or cross) drawing itself -> SUCCESS / ERROR.
+// The API answer alone decides success or error, and the result never shows before it.
+// Timings can be overridden without editing this file, e.g. window.KA_SEND_CONFIG = { inMs: 500 }.
+var KaSendFx = (function(){
   var DEFAULTS = {
-    fold: { compressMs: 80, creaseMs: 100, narrowMs: 100, length: 40 },   // the button folding into the plane: press flat, fold the corners, narrow to the plane (ms); plane length (px)
-    launchMs: 360,               // folded plane -> onto the holding loop
-    minFlightMs: 560,            // the plane always flies at least this long (from take-off) before turning back
-    returnMs: 400,               // loop -> impact on the form
-    impactMs: 140,               // rocket dissolve at the hit
-    flipMs: 540,                 // 3D card turn
-    flipEasing: "cubic-bezier(.22,.8,.24,1)",
-    loopPeriodMs: 1500,          // one lap of the holding loop while the API is still answering
-    orbit: { rx: 0.30, ry: 0.20, tiltDeg: -14 },   // loop radii as a fraction of viewport width / height
-    launchAngleDeg: -74,         // initial heading: 0 = right, -90 = straight up
-    wave: { amp: 3.5, freq: 1.2 },                  // sideways wobble: px, cycles per launch / return
-    rotation: { bankDeg: 12, follow: 0.2 },       // roll into turns; heading smoothing per 60fps frame (0..1)
-    scale: { start: 1, peak: 1.2, end: 0.85 },     // depth: plane size at take-off, biggest at the far side of the loop, smaller as it lands
-    trail: { ms: 240, size: .6, hz: 30, alpha: .45 },   // lighter trail: ~65% fewer, smaller, shorter-lived, fainter points
-    sparks: 3,                   // impact sparks (was 9)
-    easing: { launch: "easeInQuad", "return": "linear" },   // names from EASE below, or a function(t)
-    timeoutMs: 20000             // stop waiting for the API after this long (then it counts as an error)
+    minSendingMs: 650,            // the spinner shows at least this long, so a fast answer doesn't flash
+    outMs: 200,                   // the form fading out
+    inMs: 420,                    // the result fading in and rising into place
+    rise: 12,                     // how far the result rises (px)
+    easing: "cubic-bezier(.22,.8,.24,1)",
+    timeoutMs: 20000              // stop waiting for the API after this long (then it counts as an error)
   };
-  var EASE = {
-    linear: function(t){ return t; },
-    easeInQuad: function(t){ return t * t; },
-    easeInCubic: function(t){ return t * t * t; },
-    easeOutCubic: function(t){ return 1 - Math.pow(1 - t, 3); },
-    easeInOutCubic: function(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
-    easeInOutSine: function(t){ return -(Math.cos(Math.PI * t) - 1) / 2; },
-    easeOutBack: function(t){ var c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
-  };
-  var glowSprite = null;
-
-  function merge(base, over){
-    var out = {};
-    Object.keys(base).forEach(function(k){
-      var b = base[k], o = over ? over[k] : undefined;
-      out[k] = (b && typeof b === "object" && !Array.isArray(b)) ? merge(b, o && typeof o === "object" ? o : null) : (o !== undefined ? o : b);
-    });
+  function config(){
+    var over = window.KA_SEND_CONFIG || {}, out = {};
+    Object.keys(DEFAULTS).forEach(function(k){ out[k] = over[k] !== undefined ? over[k] : DEFAULTS[k]; });
     return out;
   }
-  function config(){ return merge(DEFAULTS, window.KA_ROCKET_CONFIG || null); }
-  function ease(spec){ return typeof spec === "function" ? spec : (EASE[spec] || EASE.linear); }
   function reduced(){ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
-  function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
-  function angDiff(a, b){ var d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
-  function bez(a, b, c, d, t){
-    var u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
-    return { x: w0 * a.x + w1 * b.x + w2 * c.x + w3 * d.x, y: w0 * a.y + w1 * b.y + w2 * c.y + w3 * d.y };
-  }
-  function bezD(a, b, c, d, t){
-    var u = 1 - t;
-    return { x: 3 * u * u * (b.x - a.x) + 6 * u * t * (c.x - b.x) + 3 * t * t * (d.x - c.x),
-             y: 3 * u * u * (b.y - a.y) + 6 * u * t * (c.y - b.y) + 3 * t * t * (d.y - c.y) };
-  }
-  function getGlow(){
-    if (glowSprite) return glowSprite;
-    var c = document.createElement("canvas"); c.width = c.height = 64;
-    var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    // a small soft dot, no wide red halo
-    r.addColorStop(0, "rgba(255,238,214,1)"); r.addColorStop(.35, "rgba(255,170,100,.5)"); r.addColorStop(1, "rgba(255,120,60,0)");
-    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    return (glowSprite = c);
-  }
-  // The point on the form the rocket hits: centre of the part of the card that is actually on screen.
-  function impactPoint(card){
-    var r = card.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
-    var l = Math.max(r.left, 0), rt = Math.min(r.right, vw), tp = Math.max(r.top, 0), bt = Math.min(r.bottom, vh);
-    if (rt <= l || bt <= tp) return { x: vw / 2, y: vh / 2 };
-    return { x: (l + rt) / 2, y: (tp + bt) / 2 };
-  }
-
-  // The button's own look, read from the live element, so the folding shape is visibly the same object.
-  function buttonPaint(button){
-    var cs = getComputedStyle(button), stops = (cs.backgroundImage || "").match(/rgba?\([^)]*\)/g) || [];
-    return { top: stops[0] || "rgba(255,130,70,.58)", bottom: stops[1] || stops[0] || "rgba(255,60,26,.42)",
-             edge: cs.borderTopColor && cs.borderTopColor !== "rgba(0, 0, 0, 0)" ? cs.borderTopColor : "rgba(255,170,120,.5)" };
-  }
-  // Twelve points in every stage, so the pill can morph point-for-point into the plane.
-  //   A pill -> B pressed flat -> C both right-hand corners folded in to a pointed nose -> E paper plane (nose right, notched tail)
-  function foldStages(W, H, L){
-    var cx = W / 2, cy = H / 2, r = H / 2, k = .293 * r, sq = .78, hh = H * sq / 2;
-    var A = [[r, 0], [cx, 0], [W - r, 0], [W - k, k], [W, r], [W - k, H - k], [W - r, H], [cx, H], [r, H], [k, H - k], [0, r], [k, k]];
-    var B = A.map(function(p){ return [p[0], cy + (p[1] - cy) * sq]; });
-    var C = [[r, cy - hh], [cx, cy - hh], [W - H * 1.05, cy - hh], [W - H * .55, cy - hh * .42], [W, cy], [W - H * .55, cy + hh * .42],
-             [W - H * 1.05, cy + hh], [cx, cy + hh], [r, cy + hh], [k, cy + hh - k * .7], [0, cy], [k, cy - hh + k * .7]];
-    var hp = L * .3, T1 = [cx - L / 2, cy - hp], N = [cx + L / 2, cy], T2 = [cx - L / 2, cy + hp], K = [cx - L / 2 + L * .26, cy];
-    function on(a, b, f){ return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
-    var E = [T1, on(T1, N, .4), on(T1, N, .78), on(T1, N, .93), N, on(T2, N, .93), on(T2, N, .78), on(T2, N, .4), T2, on(T2, K, .5), K, on(K, T1, .5)];
-    return { A: A, B: B, C: C, E: E, cy: cy };
-  }
-  function mixShape(a, b, f){ return a.map(function(p, i){ return [p[0] + (b[i][0] - p[0]) * f, p[1] + (b[i][1] - p[1]) * f]; }); }
-  function pointsAttr(pts){ return pts.map(function(p){ return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "); }
-  // "rgba(255, 130, 70, 0.58)" -> [255,130,70,0.58]
-  function rgbaParts(c){ var m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return [255, 120, 60, .5]; var p = m[1].split(",").map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
-  function rgbaStr(parts, a){ return "rgba(" + Math.round(parts[0]) + "," + Math.round(parts[1]) + "," + Math.round(parts[2]) + "," + a.toFixed(3) + ")"; }
-  var SVGNS = "http://www.w3.org/2000/svg";
-  function svgEl(name, attrs){ var e = document.createElementNS(SVGNS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
-
-  // Rocket flight. The button itself folds into a paper plane (a real 12-point shape morph), then that
-  // same plane flies. Resolves with the API outcome at the moment of impact.
-  function fly(button, card, request){
-    var cfg = config();
-    return new Promise(function(resolve, reject){
-      var vw = window.innerWidth, vh = window.innerHeight, small = vw < 600;
-      var dpr = 1;
-      var pixelBudget = (navigator.deviceMemory||4)<=2 ? 1000000 : 8800000;
-      var br = button.getBoundingClientRect(), W = Math.max(60, Math.round(br.width)), H = Math.max(24, Math.round(br.height));
-      var paint = buttonPaint(button), L = cfg.fold.length * (small ? .85 : 1);
-      var stages = foldStages(W, H, L), cy = stages.cy;
-      var layer = document.createElement("div"); layer.className = "rk-layer"; layer.setAttribute("aria-hidden", "true");
-      var canvas = document.createElement("canvas"); canvas.className = "rk-trail";
-      var rocket = document.createElement("div"); rocket.className = "rk-rocket";
-      rocket.style.width = W + "px"; rocket.style.height = H + "px";
-      var svg = svgEl("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H });
-      var defs = svgEl("defs", {}), grad = svgEl("linearGradient", { id: "rkg", x1: 0, y1: 0, x2: 0, y2: 1 });
-      // starts as exactly the button's own translucent gradient, then firms up to solid "paper" as it folds
-      var topC = rgbaParts(paint.top), botC = rgbaParts(paint.bottom);
-      var stopT = svgEl("stop", { offset: "0", "stop-color": rgbaStr(topC, topC[3]) }), stopB = svgEl("stop", { offset: "1", "stop-color": rgbaStr(botC, botC[3]) });
-      grad.appendChild(stopT); grad.appendChild(stopB);
-      var clip = svgEl("clipPath", { id: "rkc" }), clipPoly = svgEl("polygon", {}); clip.appendChild(clipPoly);
-      defs.appendChild(grad); defs.appendChild(clip); svg.appendChild(defs);
-      var body = svgEl("polygon", { fill: "url(#rkg)", stroke: paint.edge, "stroke-width": "1", "stroke-linejoin": "round" });
-      var lit = svgEl("rect", { x: 0, y: 0, width: W, height: cy, fill: "rgba(255,255,255,.3)", "clip-path": "url(#rkc)", opacity: 0 });
-      var shade = svgEl("rect", { x: 0, y: cy, width: W, height: H - cy, fill: "rgba(0,0,0,.28)", "clip-path": "url(#rkc)", opacity: 0 });
-      var crease = svgEl("line", { x1: 0, y1: cy, x2: W, y2: cy, stroke: "rgba(255,240,225,.75)", "stroke-width": "1", "clip-path": "url(#rkc)", opacity: 0 });
-      var flapT = svgEl("polygon", { fill: "rgba(255,255,255,.38)", opacity: 0 }), flapB = svgEl("polygon", { fill: "rgba(0,0,0,.3)", opacity: 0 });
-      [body, lit, shade, crease, flapT, flapB].forEach(function(n){ svg.appendChild(n); });
-      rocket.appendChild(svg);
-      layer.appendChild(canvas); layer.appendChild(rocket); document.body.appendChild(layer);
-      var ctx = canvas.getContext("2d");
-      if(!ctx){layer.remove();reject(new Error("Canvas unavailable"));return;}
-      function fit(){
-        vw = window.innerWidth; vh = window.innerHeight;
-        dpr = Math.max((navigator.deviceMemory||4)<=2 ? 0 : Math.min(window.devicePixelRatio||1,1), Math.min(window.devicePixelRatio||1,2,Math.sqrt(pixelBudget/Math.max(1,vw*vh))));   // never below native; soft dots gain nothing past 2x
-        canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      fit();
-      var outcome = null;
-      request.then(function(o){ outcome = o; });
-      var sprite = getGlow();
-
-      function foldAt(p){   // p in 0..1 across the whole fold
-        var f = cfg.fold, total = f.compressMs + f.creaseMs + f.narrowMs, t = p * total, pts, crease01, flap01, seg;
-        if (t < f.compressMs){ seg = EASE.easeOutCubic(t / f.compressMs); pts = mixShape(stages.A, stages.B, seg); crease01 = 0; flap01 = 0; }
-        else if (t < f.compressMs + f.creaseMs){ seg = EASE.easeInOutCubic((t - f.compressMs) / f.creaseMs); pts = mixShape(stages.B, stages.C, seg); crease01 = seg * .5; flap01 = seg; }
-        else { seg = EASE.easeInOutCubic((t - f.compressMs - f.creaseMs) / f.narrowMs); pts = mixShape(stages.C, stages.E, seg); crease01 = .5 + seg * .5; flap01 = 1 - seg; }
-        var solid = EASE.easeInOutCubic(p);
-        stopT.setAttribute("stop-color", rgbaStr(topC, topC[3] + (.96 - topC[3]) * solid));
-        stopB.setAttribute("stop-color", rgbaStr(botC, botC[3] + (.9 - botC[3]) * solid));
-        var s = pointsAttr(pts);
-        body.setAttribute("points", s); clipPoly.setAttribute("points", s);
-        lit.setAttribute("opacity", crease01.toFixed(2)); shade.setAttribute("opacity", crease01.toFixed(2)); crease.setAttribute("opacity", (crease01 * .9).toFixed(2));
-        // the two folded-over corner flaps, at the pointed end
-        var nose = pts[4], a = pts[2], b = pts[6], m = pts[3], n = pts[5];
-        flapT.setAttribute("points", pointsAttr([a, nose, [m[0], (a[1] + nose[1]) / 2 + 1]])); flapT.setAttribute("opacity", (flap01 * .9).toFixed(2));
-        flapB.setAttribute("points", pointsAttr([b, nose, [n[0], (b[1] + nose[1]) / 2 - 1]])); flapB.setAttribute("opacity", (flap01 * .9).toFixed(2));
-      }
-      foldAt(0);
-
-      // --- geometry: launch curve S -> P0 (tangent-matched onto the loop), loop around O, return curve -> F ---
-      var S = { x: br.left + br.width / 2, y: br.top + br.height / 2 };   // the button's own centre
-      var side = S.x < vw / 2 ? 1 : -1;                       // loop bulges towards the roomier side
-      var dir = -side;                                        // loop direction that leaves the entry point heading that way
-      var rx = clamp(vw * cfg.orbit.rx, 70, 340), ry = clamp(vh * cfg.orbit.ry, 60, 230);
-      var tilt = cfg.orbit.tiltDeg * Math.PI / 180 * side, ct = Math.cos(tilt), st = Math.sin(tilt);
-      var O = { x: clamp(S.x + side * rx * 1.05, rx + 16, vw - rx - 16),
-                y: clamp(S.y - ry * 1.5 - 30, ry + 30, Math.max(ry + 30, vh - ry - 30)) };
-      function orbitPoint(th){
-        var lx = rx * Math.cos(th), ly = ry * Math.sin(th);
-        return { x: O.x + lx * ct - ly * st, y: O.y + lx * st + ly * ct };
-      }
-      function orbitTangent(th){
-        var lx = -rx * Math.sin(th) * dir, ly = ry * Math.cos(th) * dir;
-        return { x: lx * ct - ly * st, y: lx * st + ly * ct };
-      }
-      var lx0 = (S.x - O.x) * ct + (S.y - O.y) * st, ly0 = -(S.x - O.x) * st + (S.y - O.y) * ct;
-      var th0 = Math.atan2(ly0 / ry, lx0 / rx);
-      var P0 = orbitPoint(th0), T0 = orbitTangent(th0), T0n = Math.hypot(T0.x, T0.y) || 1;
-      var span = Math.hypot(P0.x - S.x, P0.y - S.y) || 1;
-      var h0 = cfg.launchAngleDeg * Math.PI / 180;
-      var C1 = { x: S.x + Math.cos(h0) * span * .55, y: S.y + Math.sin(h0) * span * .55 };
-      var C2 = { x: P0.x - T0.x / T0n * span * .45, y: P0.y - T0.y / T0n * span * .45 };
-      var easeLaunch = ease(cfg.easing.launch), easeReturn = ease(cfg.easing["return"]);
-      // hold the loop at roughly the speed the launch curve ended with, so the hand-over has no jolt
-      var endV = bezD(S, C1, C2, P0, 1), endSpeed = Math.hypot(endV.x, endV.y) *
-                     ((easeLaunch(1) - easeLaunch(.99)) / .01) / cfg.launchMs;
-      var omega = clamp(endSpeed / T0n, Math.PI * 2 / (cfg.loopPeriodMs * 1.7), Math.PI * 2 / (cfg.loopPeriodMs * .55)) * dir;
-
-      // --- state ---
-      var foldMs = cfg.fold.compressMs + cfg.fold.creaseMs + cfg.fold.narrowMs;
-      var phase = "fold", phaseStart = 0, flightStart = 0, started = 0, last = 0, raf = 0, done = false;
-      var heading = 0, bank = 0, prev = { x: S.x, y: S.y }, pos = { x: S.x, y: S.y }, zN = 0;
-      var trail = [], R0 = null, R1 = null, R2 = null, F = null, giveUp = 0;
-      var thNow = th0, baseScale = 1, returnDepth = 0, frameDt = 16.7, lastTrailTime = -Infinity;
-      giveUp = setTimeout(function(){ if (!outcome) outcome = { ok: false, message: "The request timed out -- please try again." }; }, cfg.timeoutMs + 1500);
-
-      function wave(t, dirVec, amp){
-        var n = Math.hypot(dirVec.x, dirVec.y) || 1, env = Math.sin(Math.PI * clamp(t, 0, 1));
-        var w = Math.sin(Math.PI * 2 * cfg.wave.freq * t) * amp * env * env * (small ? .8 : 1);
-        return { x: -dirVec.y / n * w, y: dirVec.x / n * w };
-      }
-      function cleanup(delay){
-        clearTimeout(giveUp); cancelAnimationFrame(raf);
-        setTimeout(function(){ if (layer.parentNode) layer.parentNode.removeChild(layer); }, delay || 0);
-      }
-      function impact(){
-        done = true; F = impactPoint(card);
-        rocket.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.impactMs, fill: "forwards", easing: "ease-out" });
-        var ring = document.createElement("div"); ring.className = "rk-ring"; ring.style.left = F.x + "px"; ring.style.top = F.y + "px";
-        layer.appendChild(ring);
-        ring.animate([{ transform: "scale(.3)", opacity: .6 }, { transform: "scale(2.2)", opacity: 0 }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
-        for (var i = 0; i < cfg.sparks; i++){
-          var sp = document.createElement("div"); sp.className = "rk-spark"; sp.style.left = F.x + "px"; sp.style.top = F.y + "px";
-          layer.appendChild(sp);
-          var a = Math.PI * 2 * i / cfg.sparks + Math.random() * .6, d = 28 + Math.random() * 24;
-          sp.animate([{ transform: "translate3d(0,0,0) scale(1)", opacity: .7 }, { transform: "translate3d(" + Math.cos(a) * d + "px," + Math.sin(a) * d + "px,0) scale(.3)", opacity: 0 }],
-            { duration: 300 + Math.random() * 80, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
-        }
-        ctx.clearRect(0, 0, vw, vh);
-        cleanup(420);   // after the longest impact animation (ring 360ms, sparks <=380ms): the whole layer goes
-        resolve(outcome);
-      }
-      function beginReturn(now){
-        phase = "return"; phaseStart = now; returnDepth = zN;
-        R0 = { x: pos.x, y: pos.y };
-        var v = { x: pos.x - prev.x, y: pos.y - prev.y }, vn = Math.hypot(v.x, v.y) || 1;
-        F = impactPoint(card);
-        var dist = Math.hypot(F.x - R0.x, F.y - R0.y) || 1;
-        var lead = clamp(vn / frameDt * cfg.returnMs / 3, dist * .08, dist * .6);
-        R1 = { x: R0.x + v.x / vn * lead, y: R0.y + v.y / vn * lead };
-        // approach the form on an arc rather than a straight line
-        var bx = R0.x - F.x, by = R0.y - F.y, bn = Math.hypot(bx, by) || 1, rot = dir * .7, cr = Math.cos(rot), sr = Math.sin(rot);
-        R2 = { x: F.x + (bx * cr - by * sr) / bn * dist * .38, y: F.y + (bx * sr + by * cr) / bn * dist * .38 };
-      }
-      function place(scale){
-        rocket.style.transform = "translate3d(" + (pos.x - W / 2).toFixed(1) + "px," + (pos.y - H / 2).toFixed(1) + "px,0) perspective(520px) rotate(" +
-          heading.toFixed(4) + "rad) rotateX(" + (bank * 57.2958).toFixed(1) + "deg) scale(" + scale.toFixed(3) + ")";
-      }
-      function tick(now){
-        if (done) return;
-        if (!started){ started = now; phaseStart = now; last = now; }
-        var dt = Math.min(64, now - last) || 16; last = now; frameDt = dt;
-        if (window.innerWidth !== vw || window.innerHeight !== vh){done=true;cleanup(0);request.then(resolve,reject);return;}
-        if (phase === "fold"){
-          var fp = clamp((now - phaseStart) / foldMs, 0, 1);
-          foldAt(fp);
-          // Keep the folding copy at the exact button size; no squash or backward kick.
-          place(1);
-          ctx.clearRect(0, 0, vw, vh);
-          if (fp >= 1){ phase = "launch"; phaseStart = now; flightStart = now; }
-          raf = requestAnimationFrame(safeTick);
-          return;
-        }
-        var el = now - phaseStart, p;
-        if (phase === "launch"){
-          var t = clamp(el / cfg.launchMs, 0, 1), tt = easeLaunch(t);
-          p = bez(S, C1, C2, P0, tt);
-          var d1 = bezD(S, C1, C2, P0, tt), w = wave(t, d1, cfg.wave.amp);
-          p.x += w.x; p.y += w.y; zN = tt; thNow = th0;
-          if (t >= 1){ phase = "loop"; phaseStart = now; }
-        } else if (phase === "loop"){
-          if (outcome && now - flightStart >= cfg.minFlightMs){ beginReturn(now); p = pos; }
-          else {
-            thNow = th0 + omega * el;
-            p = orbitPoint(thNow);
-            var ww = Math.sin(el / 210) * cfg.wave.amp * .35; var tg = orbitTangent(thNow), tn = Math.hypot(tg.x, tg.y) || 1;
-            p.x += -tg.y / tn * ww; p.y += tg.x / tn * ww;
-            var orbitDepth = .62 + .38 * Math.sin(thNow * dir - 1.1);
-            zN = 1 + (orbitDepth-1) * EASE.easeInOutSine(clamp(el/240,0,1));
-          }
-        }
-        if (phase === "return"){
-          var rt = clamp((now - phaseStart) / cfg.returnMs, 0, 1), rr = easeReturn(rt);
-          F = impactPoint(card);
-          // keep the far control point glued to the (possibly scrolling) form
-          var shiftX = F.x - (R2.fx === undefined ? F.x : R2.fx), shiftY = F.y - (R2.fy === undefined ? F.y : R2.fy);
-          R2.x += shiftX; R2.y += shiftY; R2.fx = F.x; R2.fy = F.y;
-          p = bez(R0, R1, R2, F, rr);
-          var d2 = bezD(R0, R1, R2, F, rr), w2 = wave(rt, d2, cfg.wave.amp * .7);
-          p.x += w2.x; p.y += w2.y; zN = returnDepth * (1 - EASE.easeInOutSine(rt));
-          if (rt >= 1){ pos = { x: F.x, y: F.y }; place(cfg.scale.end * baseScale); impact(); return; }
-        }
-        // orientation: follow the path, roll into turns
-        if (Math.hypot(p.x - pos.x, p.y - pos.y) > .05){
-          var target = Math.atan2(p.y - pos.y, p.x - pos.x), diff = angDiff(target, heading);
-          var k = 1 - Math.pow(1 - cfg.rotation.follow, dt / 16.7);
-          heading += diff * k;
-          var rate = diff / Math.max(dt, 1) * 16.7;
-          bank += (clamp(rate * 2, -1, 1) * cfg.rotation.bankDeg * Math.PI / 180 - bank) * (1-Math.exp(-dt/110));
-        }
-        prev = pos; pos = { x: p.x, y: p.y };
-        var scale = cfg.scale.start + (cfg.scale.peak - cfg.scale.start) * zN;
-        if (phase === "return") scale += (cfg.scale.end - scale) * Math.pow(clamp((now - phaseStart) / cfg.returnMs, 0, 1), 2);
-        scale *= baseScale;
-        place(scale);
-        // trail: glowing points shed from the tail, fading with age
-        var tail = L * scale * .42;
-        if(now-lastTrailTime>=1000/cfg.trail.hz){
-          trail.push({ x: pos.x - Math.cos(heading) * tail, y: pos.y - Math.sin(heading) * tail, s: scale, t: now });lastTrailTime=now;
-        }
-        while (trail.length && now - trail[0].t > cfg.trail.ms) trail.shift();
-        ctx.clearRect(0, 0, vw, vh);
-        ctx.globalCompositeOperation = "lighter";
-        for (var i = 0; i < trail.length; i++){
-          var age = (now - trail[i].t) / cfg.trail.ms, a = Math.pow(1 - age, 1.7) * cfg.trail.alpha, rad = L * trail[i].s * cfg.trail.size * (.55 + (1 - age) * .55);
-          ctx.globalAlpha = a; ctx.drawImage(sprite, trail[i].x - rad, trail[i].y - rad, rad * 2, rad * 2);
-        }
-        // (the large glow that used to sit on the plane itself is gone)
-        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-        raf = requestAnimationFrame(safeTick);
-      }
-      function safeTick(now){try{tick(now);}catch(error){done=true;cleanup(0);reject(error);}}
-      try { raf = requestAnimationFrame(safeTick); } catch (e) { cleanup(0); reject(e); }
-    });
-  }
-
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   function setInert(el, on){
     if (!el) return;
     if (on) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
     if ("inert" in el) el.inert = !!on;
   }
-  // Turn the card to its result face. `content` = { ok, message }.
+  // one Web Animation, resolved when it ends (or at once where animations aren't available)
+  function run(el, keys, ms, easing){
+    if (!el || !el.animate || !ms) return Promise.resolve();
+    return new Promise(function(resolve){
+      var a = el.animate(keys, { duration: ms, easing: easing, fill: "forwards" });
+      a.onfinish = a.oncancel = function(){ a.onfinish = a.oncancel = null; try { a.cancel(); } catch (e) {} resolve(); };
+    });
+  }
+  // Show the result face. `content` = { ok, message }.
   function flip(card, content){
-    var cfg = config(), front = card.querySelector(".cc-front"), back = card.querySelector(".cc-back"), flipEl = card.querySelector(".cc-flip");
+    var cfg = config(), front = card.querySelector(".cc-front"), back = card.querySelector(".cc-back");
     var state = content.ok ? "success" : "error";
     back.dataset.state = state; card.dataset.state = state;
     back.querySelector(".cc-result-title").textContent = content.ok ? "Message sent" : "Couldn’t send your message";
@@ -17158,43 +16855,33 @@ var KaRocket = (function(){
       setInert(front, true); setInert(back, false);
       var heading = back.querySelector(".cc-result-title"); if (heading) heading.focus({ preventScroll: true });
     }
-    if (plain || !flipEl.animate){ settle(); return Promise.resolve(); }
-    return new Promise(function(resolve){
-      var a = flipEl.animate([
-        { transform: "rotateY(0deg) scale(1)" },
-        { transform: "rotateY(180deg) scale(1)" }
-      ], { duration: cfg.flipMs, easing: cfg.flipEasing, fill: "forwards" });
-      a.onfinish = a.oncancel = function(){ a.onfinish = a.oncancel = null; settle(); try { a.cancel(); } catch (e) {} resolve(); };
+    if (plain){ settle(); return Promise.resolve(); }
+    return run(front, [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-6px)" }], cfg.outMs, "ease-in").then(function(){
+      settle();
+      return run(back, [{ opacity: 0, transform: "translateY(" + cfg.rise + "px) scale(.98)" }, { opacity: 1, transform: "translateY(0) scale(1)" }], cfg.inMs, cfg.easing);
     });
   }
+  // Back to the form (the result button: "Send another message" / "Try again").
   function flipBack(card){
-    var cfg = config(), front = card.querySelector(".cc-front"), back = card.querySelector(".cc-back"), flipEl = card.querySelector(".cc-flip");
+    var cfg = config(), front = card.querySelector(".cc-front"), back = card.querySelector(".cc-back");
     function settle(){
       card.classList.remove("is-flipped"); delete card.dataset.state;
       setInert(back, true); setInert(front, false);
     }
-    if (card.classList.contains("cc-plain") || reduced() || !flipEl.animate){ settle(); return Promise.resolve(); }
-    return new Promise(function(resolve){
-      var a = flipEl.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg)" }],
-        { duration: Math.round(cfg.flipMs * .8), easing: cfg.flipEasing, fill: "forwards" });
-      a.onfinish = a.oncancel = function(){ a.onfinish = a.oncancel = null; settle(); try { a.cancel(); } catch (e) {} resolve(); };
+    if (card.classList.contains("cc-plain") || reduced()){ settle(); return Promise.resolve(); }
+    return run(back, [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(6px)" }], cfg.outMs, "ease-in").then(function(){
+      settle();
+      return run(front, [{ opacity: 0, transform: "translateY(-" + cfg.rise + "px)" }, { opacity: 1, transform: "translateY(0)" }], cfg.inMs, cfg.easing);
     });
   }
-  // Public entry: run the whole sequence for one submission. Resolves with the API outcome once the card has turned.
+  // Public entry: one submission. Resolves with the API outcome once the result is showing.
   function send(button, card, request){
     card.querySelector(".contact-form").classList.add("is-sending");
-    if (reduced() || !window.requestAnimationFrame){
-      button.classList.add("is-sending");        // no fold, no flight: the button just reads as busy while "Sending…" shows below
-      return request.then(function(outcome){ return flip(card, outcome).then(function(){ return outcome; }); });
-    }
-    var flight = fly(button, card, request);     // measures the live button and puts the folding copy exactly on top of it...
-    button.classList.add("is-launched");         // ...then the real button hides its own paint (it stays a real, focusable <button>)
-    return flight.then(function(outcome){
-      return flip(card, outcome).then(function(){ return outcome; });
-    }).catch(function(){
-      // animation failed for any reason: the API result still wins, shown without the flourish
-      button.classList.remove("is-launched");
-      return request.then(function(outcome){ outcome.fallback = true; return outcome; });
+    button.classList.add("is-sending");
+    return Promise.all([request, wait(reduced() ? 0 : config().minSendingMs)]).then(function(r){
+      var outcome = r[0];
+      button.classList.remove("is-sending");
+      return flip(card, outcome).then(function(){ return outcome; }, function(){ outcome.fallback = true; return outcome; });
     });
   }
   return { send: send, flip: flip, flipBack: flipBack, config: config, defaults: DEFAULTS };
@@ -17344,10 +17031,10 @@ contactForm.addEventListener("submit", function(e){
   var card = document.getElementById("contact-card");
   var controller = ("AbortController" in window) ? new AbortController() : null;
   var abortTimer = 0;
-  // The API answer is the only thing that decides success or error; the rocket never does.
+  // The API answer is the only thing that decides success or error; the animation never does.
   var request = contactToken().then(function(token){
     payload.turnstileToken = token || "";
-    abortTimer = controller ? setTimeout(function(){ controller.abort(); }, KaRocket.config().timeoutMs) : 0;
+    abortTimer = controller ? setTimeout(function(){ controller.abort(); }, KaSendFx.config().timeoutMs) : 0;
     return fetch(kaApiUrl("/api/contact"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -17370,13 +17057,13 @@ contactForm.addEventListener("submit", function(e){
     if (contactTurnstile) contactTurnstile.reset();   // a token is single-use: fresh one for the next send
     return outcome;
   });
-  KaRocket.send(submitBtn, card, request).then(function(outcome){
+  KaSendFx.send(submitBtn, card, request).then(function(outcome){
     if (window.kaReplyAlerts) window.kaReplyAlerts.render(outcome.ok);
     contactStatus.textContent = outcome.ok ? "Message sent -- thanks for reaching out, I'll get back to you soon." : outcome.message;
     contactStatus.dataset.state = outcome.ok ? "ok" : "error";
-    if (outcome.fallback) {                      // no card turn happened: reset here like before
+    if (outcome.fallback) {                      // the result could not be shown: reset here like before
       if (outcome.ok) resetContactForm();
-      submitBtn.classList.remove("is-launched", "is-sending");
+      submitBtn.classList.remove("is-sending");
       contactForm.classList.remove("is-sending");
     }
   }).then(function(){
@@ -17385,7 +17072,7 @@ contactForm.addEventListener("submit", function(e){
   });
 });
 document.getElementById("cc-notify").addEventListener("click", function(){ if (window.kaReplyAlerts) window.kaReplyAlerts.tap(); });
-// Result-face button: "Send another message" (after success) / "Try again" (after an error) turns the card back to the form.
+// Result-face button: "Send another message" (after success) / "Try again" (after an error) brings the form back.
 function resetContactForm(){
   contactForm.reset();
   document.getElementById("topic-other").classList.remove("is-open"); CONTACT_RULES.subject.el.tabIndex = -1;
@@ -17395,17 +17082,17 @@ function resetContactForm(){
     CONTACT_RULES[key].err.classList.remove("show");
   });
 }
-var contactFlipping = false;   // one turn back at a time, however fast the result button is pressed
+var contactFlipping = false;   // one return to the form at a time, however fast the result button is pressed
 document.getElementById("cc-action").addEventListener("click", function(){
   var card = document.getElementById("contact-card"), wasSuccess = card.dataset.state === "success";
   if (contactSending || contactFlipping) return;
   contactFlipping = true;
   if (wasSuccess) resetContactForm();
   contactStatus.textContent = ""; contactStatus.dataset.state = "";
-  KaRocket.flipBack(card).then(function(){
+  KaSendFx.flipBack(card).then(function(){
     contactFlipping = false;
     contactForm.classList.remove("is-sending");
-    contactForm.querySelector(".contact-submit").classList.remove("is-launched", "is-sending");
+    contactForm.querySelector(".contact-submit").classList.remove("is-sending");
     updateContactSubmitState();
     var target = wasSuccess ? CONTACT_RULES.name.el : contactForm.querySelector(".contact-submit");
     if (target && !target.disabled) target.focus({ preventScroll: true }); else CONTACT_RULES.name.el.focus({ preventScroll: true });
@@ -20594,15 +20281,13 @@ html{ font-size:calc(100% * var(--text-scale, 1) * var(--screen-scale, 1)); }
   filter:blur(16px); opacity:0; transform:scale(.9);
   transition:opacity .35s ease, transform .5s var(--ease-standard);
 }
-.contact-form .contact-submit:not(:disabled):not(.is-launched):hover::before,
-.contact-form .contact-submit:not(:disabled):not(.is-launched):focus-visible::before{ opacity:.9; transform:scale(1); }
-.contact-form .contact-submit:not(:disabled):not(.is-launched):hover{
+.contact-form .contact-submit:not(:disabled):hover::before,
+.contact-form .contact-submit:not(:disabled):focus-visible::before{ opacity:.9; transform:scale(1); }
+.contact-form .contact-submit:not(:disabled):hover{
   transform:translateY(-2px); border-color:rgba(255,208,168,0.72);
   box-shadow:inset 0 1px 0 rgba(255,255,255,0.42);
 }
 .contact-form .contact-submit:disabled{ box-shadow:inset 0 1px 0 rgba(255,255,255,0.12); }
-.contact-form .contact-submit.is-launched, .contact-form .contact-submit.is-launched:disabled{ border-color:transparent; box-shadow:none; }
-.contact-form .contact-submit.is-launched::before{ display:none; }
 @media (hover:none){ .contact-form .contact-submit::before{ display:none; } }
 @media (prefers-reduced-motion: reduce){ .contact-form .contact-submit::before{ transition:opacity .2s ease; transform:none; } }
 </style>
