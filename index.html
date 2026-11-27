@@ -987,6 +987,46 @@ html.ka-lite .about-stat::before{ background:linear-gradient(135deg, rgba(255,25
   .about-bio > .about-headline, .about-bio > .about-tagline, .about-bio > .about-bio-text{ width:min(100%, 960px); max-width:none; margin-left:auto; margin-right:auto; }
 }
 
+/* ============================================================ INSTAGRAM FEED (bottom of Portfolio) ==
+   The owner's latest posts from /api/instagram (server/store/instagram.js); hidden until there are posts. */
+.ig-feed{ max-width:1400px; margin:clamp(40px,6vw,88px) auto 0; padding:0 clamp(16px,5vw,64px) clamp(24px,4vw,48px); box-sizing:border-box; }
+.ig-feed[hidden]{ display:none; }
+.ig-head{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px; margin-bottom:clamp(16px,2.4vw,26px); }
+.ig-head h3{ margin:0; font-family:var(--font-heading), ui-serif, Georgia, serif; font-weight:500; font-size:var(--step-2); letter-spacing:-.015em; color:var(--ink); }
+.ig-head p{ margin:6px 0 0; color:var(--ink-dim); font-size:14px; }
+.ig-follow{
+  display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:999px; text-decoration:none;
+  font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink);
+  background:var(--glass-bg, rgba(255,255,255,.06)); border:1px solid rgba(255,255,255,.14);
+  transition:border-color .25s ease, background .25s ease, transform .25s var(--ease-snappy, ease);
+}
+.ig-follow svg{ width:16px; height:16px; }
+.ig-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.ig-follow:hover{ border-color:rgba(255,190,140,.5); background:rgba(255,148,56,.10); transform:translateY(-1px); }
+.ig-follow:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+.ig-grid{ list-style:none; margin:0; padding:0; display:grid; gap:clamp(6px,1vw,14px); grid-template-columns:repeat(3, minmax(0,1fr)); }
+@media (min-width:900px){ .ig-grid{ grid-template-columns:repeat(var(--ig-cols,6), minmax(0,1fr)); } }
+.ig-tile{ position:relative; display:block; aspect-ratio:1; overflow:hidden; border-radius:clamp(10px,1.2vw,16px);
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); color:#fff; text-decoration:none;
+  opacity:0; transform:translateY(10px); transition:opacity .5s var(--ease-standard, ease), transform .5s var(--ease-standard, ease); }
+.ig-feed.is-in .ig-tile{ opacity:1; transform:none; transition-delay:calc(var(--i, 0) * 60ms); }
+.ig-tile img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform .6s var(--ease-standard, ease), filter .4s ease; }
+.ig-tile::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg, transparent 45%, rgba(0,0,0,.72)); opacity:0; transition:opacity .3s ease; }
+.ig-cap{ position:absolute; left:12px; right:12px; bottom:10px; z-index:1; margin:0; font-size:12.5px; line-height:1.4;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; opacity:0; transform:translateY(6px); transition:opacity .3s ease, transform .3s ease; }
+.ig-kind{ position:absolute; top:9px; right:9px; z-index:1; width:20px; height:20px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+@media (hover:hover) and (pointer:fine){
+  .ig-tile:hover img{ transform:scale(1.05); }
+  .ig-tile:hover::after, .ig-tile:hover .ig-cap{ opacity:1; transform:none; }
+}
+.ig-tile:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+.ig-tile:focus-visible::after, .ig-tile:focus-visible .ig-cap{ opacity:1; transform:none; }
+@media (prefers-reduced-motion: reduce){
+  .ig-tile, .ig-feed.is-in .ig-tile{ transform:none; transition:opacity .2s ease; transition-delay:0s; }
+  .ig-tile img, .ig-cap{ transition:none; }
+  .ig-tile:hover img{ transform:none; }
+}
+
 /* ============================================================ IMAGE UPSCALER: coming-soon dialog only == */
 #upscaler-modal{ position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; }
 #upscaler-modal[hidden]{ display:none; }
@@ -2153,6 +2193,73 @@ html.ka-no-panda #panda-mascot, html.ka-no-panda .panda-bubble, html.ka-no-panda
     <div class="folder-grid" id="folder-grid"></div>
   </div>
   <div id="portfolio-coverflow"></div>
+  <!-- Instagram: the owner's latest posts (portal: Social > Instagram feed). Filled by the script below; stays hidden until there are posts. -->
+  <div class="ig-feed" id="ig-feed" hidden aria-labelledby="ig-title">
+    <div class="ig-head">
+      <div><h3 id="ig-title">On Instagram</h3><p id="ig-sub"></p></div>
+      <a class="ig-follow" id="ig-follow" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg><span>Follow</span><span class="ig-sr"> (opens Instagram in a new tab)</span></a>
+    </div>
+    <ul class="ig-grid" id="ig-grid" role="list"></ul>
+  </div>
+<script>
+// ==================================================================== INSTAGRAM FEED ==
+// Loads /api/instagram once, when the visitor scrolls near the end of Portfolio. Every value from Instagram is
+// set as text or as a checked https link, never as HTML.
+(function(){
+  var feed = document.getElementById("ig-feed");
+  if (!feed || !window.fetch) return;
+  var grid = document.getElementById("ig-grid"), loaded = false;
+  var ICONS = {
+    video: '<svg class="ig-kind" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg>',
+    album: '<svg class="ig-kind" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="14" height="14" rx="2.5" fill="#fff"/><path d="M4 7v11.5A2.5 2.5 0 0 0 6.5 21H17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+  function safeLink(u, host){ try { var x = new URL(u); return x.protocol === "https:" && (!host || host.test(x.hostname)) ? x.href : ""; } catch (e){ return ""; } }
+  function render(data){
+    var posts = (data && data.enabled && Array.isArray(data.posts)) ? data.posts : [];
+    var tiles = [];
+    posts.forEach(function(p){
+      var href = safeLink(p.permalink, /(^|\.)instagram\.com$/), src = safeLink(p.image);
+      if (!href || !src) return;
+      var li = document.createElement("li"), a = document.createElement("a"), img = document.createElement("img");
+      a.className = "ig-tile"; a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.style.setProperty("--i", tiles.length);
+      var label = (p.type === "video" ? "Reel" : "Post") + (p.caption ? ": " + p.caption.slice(0, 90) : "") + " (opens Instagram)";
+      a.setAttribute("aria-label", label);
+      img.src = src; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer"; img.draggable = false;
+      // an expired picture link: drop the tile rather than show a broken image
+      img.addEventListener("error", function(){ if (li.parentNode) li.parentNode.removeChild(li); if (!grid.children.length) feed.hidden = true; });
+      a.appendChild(img);
+      if (ICONS[p.type]) a.insertAdjacentHTML("beforeend", ICONS[p.type]);
+      if (p.caption){ var cap = document.createElement("p"); cap.className = "ig-cap"; cap.textContent = p.caption; a.appendChild(cap); }
+      li.appendChild(a); tiles.push(li);
+    });
+    if (!tiles.length){ feed.hidden = true; return; }
+    grid.replaceChildren.apply(grid, tiles);
+    feed.style.setProperty("--ig-cols", tiles.length <= 6 ? tiles.length : Math.ceil(tiles.length / 2));
+    if (data.title) document.getElementById("ig-title").textContent = data.title;
+    var follow = document.getElementById("ig-follow"), profile = safeLink(data.profileUrl, /(^|\.)instagram\.com$/);
+    if (profile) follow.href = profile; else follow.hidden = true;
+    document.getElementById("ig-sub").textContent = data.username ? "@" + data.username : "";
+    feed.hidden = false;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ feed.classList.add("is-in"); }); });
+  }
+  function load(){
+    if (loaded) return; loaded = true;
+    fetch(kaApiUrl("/api/instagram"), { headers: { Accept: "application/json" } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(render)
+      .catch(function(){ feed.hidden = true; });
+  }
+  // the feed itself is hidden until loaded, so watch the end of the Portfolio section instead
+  var anchor = document.getElementById("portfolio-coverflow") || feed;
+  if ("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      if (entries.some(function(e){ return e.isIntersecting; })){ io.disconnect(); load(); }
+    }, { rootMargin: "600px 0px" });
+    io.observe(anchor);
+  } else load();
+})();
+</script>
 </section>
 
 <div id="lightbox" role="dialog" aria-modal="true" aria-label="Poster viewer">

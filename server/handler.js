@@ -26,6 +26,7 @@ import { registerVisits } from './visitors/track.js';
 import { registerAssistantAdmin } from './admin/assistant.js';
 import { registerUsage } from './admin/usage.js';
 import { registerSocial } from './admin/social.js';
+import { registerInstagram } from './store/instagram.js';
 
 export const router = createRouter();
 const { route } = router;
@@ -48,6 +49,7 @@ registerVisitors(route);
 registerVisits(route);
 registerAssistantAdmin(route);
 registerSocial(route);
+registerInstagram(route);
 registerUsage(route);
 registerStoreAccess(route);
 registerAgreements(route);
