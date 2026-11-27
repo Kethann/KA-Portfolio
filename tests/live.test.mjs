@@ -45,8 +45,8 @@ test('a publish moves the live version and the next read has the new content', a
 });
 
 test('delete and archive from the portal show on the public store at once, and archived items can be listed and restored', async () => {
-  const cat = (await app.pg.query(`insert into categories (kind, name, slug) values ('artifacts', 'Kits', 'kits') returning id`)).rows[0];
-  const add = async (slug) => (await app.pg.query(`insert into products (kind, slug, title, status, category_id) values ('artifacts', $1, $1, 'published', $2) returning id`, [slug, cat.id])).rows[0].id;
+  const cat = (await app.pg.query(`insert into categories (kind, name, slug) values ('artzz', 'Kits', 'kits') returning id`)).rows[0];
+  const add = async (slug) => (await app.pg.query(`insert into products (kind, slug, title, status, category_id) values ('artzz', $1, $1, 'published', $2) returning id`, [slug, cat.id])).rows[0].id;
   const gone = await add('unsold-kit'), sold = await add('sold-kit');
   await app.pg.query(`insert into orders (id, public_id, email, currency, subtotal, total, status) values ('o-live-1', 'KA-LIVE0001', 'b@example.com', 'INR', 100, 100, 'paid')`);
   await app.pg.query(`insert into order_items (order_id, product_id, title, unit_price, total) values ('o-live-1', $1, 'sold-kit', 100, 100)`, [sold]);

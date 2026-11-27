@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { overlayLayer } from './overlay';
-import { getJson, getCurrency, setCurrency, onCurrency, publicConfig, formatPrice, type Currency, type Product, type Media, type Category, type Price, type Review } from './api';
+import { getJson, getCurrency, setCurrency, onCurrency, publicConfig, formatPrice, type Currency, type Product, type Category, type Price, type Review } from './api';
 import { useFocusTrap, useSwipe } from './hooks';
 
-type Tab = 'artzz' | 'artifacts';
-const TABS: { id: Tab; label: string }[] = [{ id: 'artzz', label: 'Artzz' }, { id: 'artifacts', label: 'Artifacts' }];
-const TAB_KEY = 'ka-store-tab';
+export interface StoreProps { onBuy(product: Product, currency: Currency, opener?: HTMLElement | null): void; onResend(opener?: HTMLElement | null): void; initialProduct?: string | null }
 
-export interface StoreProps { onBuy(product: Product, currency: Currency, opener?: HTMLElement | null): void; onResend(opener?: HTMLElement | null): void; initialProduct?: string | null; tabsTarget?: HTMLElement | null }
-
-function savedTab(): Tab { try { const t = sessionStorage.getItem(TAB_KEY); return t === 'artifacts' ? 'artifacts' : 'artzz'; } catch { return 'artzz'; } }
-
-export function Store({ onBuy, onResend, initialProduct, tabsTarget }: StoreProps){
-  const [tab, setTab] = useState<Tab>(savedTab);
+export function Store({ onBuy, onResend, initialProduct }: StoreProps){
   const [data, setData] = useState<{ products: Product[]; categories: Category[] } | null>(null);
   const [error, setError] = useState('');
   const [currency, setCur] = useState<Currency>(getCurrency() || 'USD');
@@ -48,12 +41,8 @@ export function Store({ onBuy, onResend, initialProduct, tabsTarget }: StoreProp
     return off;
   }, []);
 
-  const changeTab = (t: Tab) => { setTab(t); try { sessionStorage.setItem(TAB_KEY, t); } catch {} };
-
-  const byKind = useMemo(() => ({
-    artzz: (data?.products || []).filter(p => p.kind === 'artzz'),
-    artifacts: (data?.products || []).filter(p => p.kind === 'artifacts')
-  }), [data]);
+  // the store shows Artzz only
+  const products = useMemo(() => (data?.products || []).filter(p => p.kind === 'artzz'), [data]);
 
   // ?product=slug deep link on first load, and later requests from the page (e.g. a link in the
   // assistant's answer): open that item once the catalog is in.
@@ -66,47 +55,22 @@ export function Store({ onBuy, onResend, initialProduct, tabsTarget }: StoreProp
   useEffect(() => {
     if (!data || !wanted) return;
     setWanted(null);
-    const p = data.products.find(x => x.slug === wanted);
+    const p = products.find(x => x.slug === wanted);
     if (!p) return;
-    changeTab(p.kind);
-    const list = byKind[p.kind];
-    setLightbox({ items: list, index: list.indexOf(p), mediaIndex: 0, opener: null });
-  }, [data, wanted, byKind]);
+    setLightbox({ items: products, index: products.indexOf(p), mediaIndex: 0, opener: null });
+  }, [data, wanted, products]);
 
   return <div className="kas-store">
-    {tabsTarget ? createPortal(<SegmentedTabs value={tab} onChange={changeTab} />, tabsTarget) : <div className="kas-bar"><SegmentedTabs value={tab} onChange={changeTab} /></div>}
     {error ? <div className="kas-state" role="alert"><p>{error}</p><button type="button" className="kas-btn" onClick={load}>Try again</button></div>
-      : !data ? <SkeletonGrid kind={tab} />
-      : TABS.map(t => <section key={t.id} id={`kas-panel-${t.id}`} role="tabpanel" aria-labelledby={`kas-tab-${t.id}`} hidden={tab !== t.id} className="kas-panel">
-          <Panel kind={t.id} products={byKind[t.id]} categories={data.categories.filter(c => c.kind === t.id)} currency={currency}
-            currencySwitch={t.id === 'artzz' ? <CurrencySwitch value={currency} onChange={(c) => setCurrency(c)} international={intl} /> : null}
+      : !data ? <SkeletonGrid />
+      : <section className="kas-panel">
+          <Panel products={products} categories={data.categories.filter(c => c.kind === 'artzz')} currency={currency}
+            currencySwitch={<CurrencySwitch value={currency} onChange={(c) => setCurrency(c)} international={intl} />}
             onOpen={(items, index, mediaIndex = 0, opener = null) => setLightbox({ items, index, mediaIndex, opener })} onBuy={onBuy} />
-        </section>)}
+        </section>}
     <p className="kas-resend">Bought something before? <button type="button" className="kas-link" onClick={(e) => onResend(e.currentTarget)}>Email me my download links</button></p>
     {lightbox && createPortal(<Lightbox {...lightbox} currency={currency} onBuy={onBuy} onClose={() => setLightbox(null)}
       onMove={(index, mediaIndex) => setLightbox(l => l && { ...l, index, mediaIndex })} />, overlayLayer())}
-  </div>;
-}
-
-function SegmentedTabs({ value, onChange }: { value: Tab; onChange(t: Tab): void }){
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const onKey = (e: React.KeyboardEvent) => {
-    const i = TABS.findIndex(t => t.id === value);
-    let next = -1;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % TABS.length;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === 'Home') next = 0; else if (e.key === 'End') next = TABS.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    onChange(TABS[next].id);
-    refs.current[TABS[next].id]?.focus();
-  };
-  const index = TABS.findIndex(t => t.id === value);
-  return <div className="kas-seg" role="tablist" aria-label="Store sections" onKeyDown={onKey} style={{ ['--i' as string]: index } as React.CSSProperties}>
-    <span className="kas-seg-indicator" aria-hidden="true" />
-    {TABS.map(t => <button key={t.id} ref={el => { refs.current[t.id] = el; }} id={`kas-tab-${t.id}`} type="button" role="tab"
-      aria-selected={value === t.id} aria-controls={`kas-panel-${t.id}`} tabIndex={value === t.id ? 0 : -1}
-      className="kas-seg-btn" onClick={() => onChange(t.id)}>{t.label}</button>)}
   </div>;
 }
 
@@ -138,8 +102,6 @@ const priceMatches = (p: Product, c: Currency, f: PriceFilter) => {
   return true;
 };
 // what an item costs for sorting: free first, items that can't be bought last
-// Artifacts are a showcase (screenshots, details, live demo): they are never sold, so they show no price or Buy
-const forSale = (p: Product) => p.kind !== 'artifacts';
 const sortPrice = (p: Product, c: Currency) => !p.sellable || !p.prices[c].available ? Infinity : p.prices[c].free ? 0 : p.prices[c].amount;
 
 function Chips({ options, value, onChange, label }: { options: { id: string; name: string; count: number }[]; value: string; onChange(v: string): void; label: string }){
@@ -150,8 +112,8 @@ function Chips({ options, value, onChange, label }: { options: { id: string; nam
   </div>;
 }
 
-function Panel({ kind, products, categories, currency, currencySwitch, onOpen, onBuy }: {
-  kind: Tab; products: Product[]; categories: Category[]; currency: Currency; currencySwitch?: React.ReactNode;
+function Panel({ products, categories, currency, currencySwitch, onOpen, onBuy }: {
+  products: Product[]; categories: Category[]; currency: Currency; currencySwitch?: React.ReactNode;
   onOpen(items: Product[], index: number, mediaIndex?: number, opener?: HTMLElement | null): void; onBuy(p: Product, c: Currency, opener?: HTMLElement | null): void;
 }){
   const [cat, setCat] = useState('');
@@ -162,7 +124,7 @@ function Panel({ kind, products, categories, currency, currencySwitch, onOpen, o
   // Counts answer "what would I get if I picked this": price counts within the chosen category and vice versa.
   const inCat = useMemo(() => cat ? products.filter(p => p.category?.slug === cat) : products, [products, cat]);
   const inPrice = useMemo(() => products.filter(p => priceMatches(p, currency, price)), [products, currency, price]);
-  const priceOptions = kind === 'artifacts' ? [] : PRICE_FILTERS.map(f => ({ id: f.id, name: f.label, count: inCat.filter(p => priceMatches(p, currency, f.id)).length }))
+  const priceOptions = PRICE_FILTERS.map(f => ({ id: f.id, name: f.label, count: inCat.filter(p => priceMatches(p, currency, f.id)).length }))
     .filter(f => f.id === 'all' || f.count > 0 || f.id === price);
   const catOptions = [{ id: '', name: 'All', count: inPrice.length },
     ...used.map(c => ({ id: c.slug, name: c.name, count: inPrice.filter(p => p.category?.slug === c.slug).length }))];
@@ -186,34 +148,24 @@ function Panel({ kind, products, categories, currency, currencySwitch, onOpen, o
     return out.filter(g => g.items.length);
   }, [cat, sort, used, shown]);
   const flat = groups ? groups.flatMap(g => g.items) : shown;              // the lightbox steps through what is on screen, in screen order
-  if (!products.length) return <div className="kas-state"><p>{kind === 'artzz' ? 'New artwork is on the way.' : 'Projects and tools are on the way.'}</p></div>;
-  const grid = (items: Product[], label: string) => kind === 'artzz'
-    ? <ul className="kas-art-grid" aria-label={label}>{items.map(p => { const i = flat.indexOf(p); return <ArtTile key={p.id} product={p} currency={currency} onOpen={(el) => onOpen(flat, i, 0, el)} onBuy={onBuy} />; })}</ul>
-    : <ul className="kas-card-grid" aria-label={label}>{items.map(p => { const i = flat.indexOf(p); return <ArtifactCard key={p.id} product={p} currency={currency} onOpen={(m, el) => onOpen(flat, i, m, el)} />; })}</ul>;
-  const section = kind === 'artzz' ? 'Artzz' : 'Artifacts';
+  if (!products.length) return <div className="kas-state"><p>New artwork is on the way.</p></div>;
+  const grid = (items: Product[], label: string) =>
+    <ul className="kas-art-grid" aria-label={label}>{items.map(p => { const i = flat.indexOf(p); return <ArtTile key={p.id} product={p} currency={currency} onOpen={(el) => onOpen(flat, i, 0, el)} onBuy={onBuy} />; })}</ul>;
+  const section = 'Artzz';
   return <>
-    {/* one compact bar: price, project types and categories on the left (one swipeable row on phones), sort and currency on the right */}
+    {/* one compact bar: price and categories on the left (one swipeable row on phones), sort and currency on the right */}
     <div className="kas-filterbar" role="group" aria-label={`${section} filters`}>
       <div className="kas-fb-group">
         <Chips options={priceOptions} value={price} onChange={v => setPrice(v as PriceFilter)} label={`${section}: price`} />
         {catOptions.length > 1 && priceOptions.length > 1 && <span className="kas-fb-sep" aria-hidden="true" />}
-        {kind === 'artifacts' && used.some(c => /business|commerce|e-commerce|enterprise|saas|application|app|software|platform|tool|health|medical|care|wellness|finance|financial|fintech|banking|payment/i.test(c.name)) && <div className="kas-chips" role="group" aria-label="Project types">{[
-      { label: 'Business', terms: /business|commerce|e-commerce|enterprise|saas/i },
-      { label: 'Applications', terms: /application|app|software|platform|tool/i },
-      { label: 'Healthcare', terms: /health|medical|care|wellness/i },
-      { label: 'Finance', terms: /finance|financial|fintech|banking|payment/i }
-    ].filter(type => used.some(c => type.terms.test(c.name))).map(type => {
-      const category = used.find(c => type.terms.test(c.name));
-      return <button key={type.label} type="button" className="kas-chip" aria-pressed={cat === category?.slug} onClick={() => setCat(cat === category?.slug ? '' : category!.slug)}>{type.label}</button>;
-    })}</div>}
         <Chips options={catOptions} value={cat} onChange={setCat} label={`${section} categories`} />
       </div>
       <div className="kas-fb-end">
         <label className="kas-sort"><span className="kas-sr">Sort</span>
           <select value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort">
             <option value="featured">Featured</option>
-            {kind === 'artzz' && <option value="price-asc">Price: low to high</option>}
-            {kind === 'artzz' && <option value="price-desc">Price: high to low</option>}
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
             {hasPopular && <option value="popular">Most downloaded</option>}
             {hasRating && <option value="rating">Top rated</option>}
           </select>
@@ -234,7 +186,6 @@ function Panel({ kind, products, categories, currency, currencySwitch, onOpen, o
 
 // Corner ribbon on the artwork: Free, or the sale discount
 function Ribbon({ product, currency }: { product: Product; currency: Currency }){
-  if (!forSale(product)) return null;
   const pr = product.prices[currency];
   if (isFree(product, currency)) return <span className="kas-ribbon is-free">Free</span>;
   if (product.sellable && pr.available && pr.onSale && pr.percentOff > 0) return <span className="kas-ribbon">−{pr.percentOff}%</span>;
@@ -280,7 +231,7 @@ function Social({ product, short }: { product: Product; short?: boolean }){
 
 function BuyButton({ product, currency, onBuy, compact }: { product: Product; currency: Currency; onBuy(p: Product, c: Currency, opener?: HTMLElement | null): void; compact?: boolean }){
   const price = product.prices[currency];
-  if (!forSale(product) || !product.sellable || !price.available) return null;
+  if (!product.sellable || !price.available) return null;
   const label = price.free ? 'Download' : 'Buy';
   return <button type="button" className={`kas-buy ${compact ? 'is-compact' : ''}`} onClick={(e) => onBuy(product, currency, e.currentTarget)}
     aria-label={`${label} ${product.title}${price.free ? ' (free)' : ` for ${formatPrice(price.amount, currency)}`}`}>{label}</button>;
@@ -300,35 +251,6 @@ function ArtTile({ product, currency, onOpen, onBuy }: { product: Product; curre
   </li>;
 }
 
-function ArtifactCard({ product, currency, onOpen }: { product: Product; currency: Currency; onOpen(mediaIndex: number, opener: HTMLElement): void }){
-  const demo = product.demoUrl || product.previewUrl;
-  return <li className="kas-card">
-    <button type="button" className="kas-card-shot" onClick={(e) => onOpen(0, e.currentTarget)} aria-label={product.media.length ? `View screenshots of ${product.title}` : `View details of ${product.title}`}>
-      <Img media={product.media[0]} sizes="(max-width: 700px) 100vw, 420px" />
-      {product.media.length > 1 && <span className="kas-shot-count" aria-hidden="true">{product.media.length}</span>}
-      <Ribbon product={product} currency={currency} />
-    </button>
-    <div className="kas-card-body">
-      <div className="kas-card-head">
-        <h3>{product.title}</h3>
-        {product.version && <span className="kas-version">v{product.version.replace(/^v/i, '')}</span>}
-      </div>
-      {product.summary && <p className="kas-summary">{product.summary}</p>}
-      <Social product={product} />
-      {product.techTags.length > 0 && <ul className="kas-tags" aria-label="Built with">{product.techTags.map(t => <li key={t}>{t}</li>)}</ul>}
-      <dl className="kas-facts">
-        {product.license && <><dt>License</dt><dd>{product.license.name}</dd></>}
-      </dl>
-      <div className="kas-card-foot">
-        <span className="kas-actions">
-          <button type="button" className="kas-btn is-ghost" onClick={(e) => onOpen(0, e.currentTarget)}>Details</button>
-          {demo && <a className="kas-btn" href={demo} target="_blank" rel="noopener noreferrer">{product.demoUrl ? 'Live demo' : 'Preview'}<span className="kas-sr"> (opens in a new tab)</span></a>}
-        </span>
-      </div>
-    </div>
-  </li>;
-}
-
 function Lightbox({ items, index, mediaIndex, opener, currency, onClose, onMove, onBuy }: {
   items: Product[]; index: number; mediaIndex: number; opener: HTMLElement | null; currency: Currency;
   onClose(): void; onMove(index: number, mediaIndex: number): void; onBuy(p: Product, c: Currency, opener?: HTMLElement | null): void;
@@ -337,27 +259,10 @@ function Lightbox({ items, index, mediaIndex, opener, currency, onClose, onMove,
   useFocusTrap(ref, true, onClose, opener);
   const product = items[index];
   const media = product?.media || [];
-  // Artifacts step through their screenshots first; Artzz steps between works.
-  // Screenshots taller than wide are phone screens: when an item has both kinds, a Desktop / Mobile switch shows one kind at a time.
-  const portrait = (m: Media) => !!(m.width && m.height && m.height > m.width * 1.1);
-  const artifact = product?.kind === 'artifacts';
-  const hasBoth = artifact && media.some(portrait) && media.some(m => !portrait(m));
-  const [view, setView] = useState<'desktop' | 'mobile'>(() => (media[mediaIndex] && portrait(media[mediaIndex]) ? 'mobile' : 'desktop'));
-  const list = hasBoth ? media.map((_, i) => i).filter(i => portrait(media[i]) === (view === 'mobile')) : media.map((_, i) => i);
-  const pos = Math.max(0, list.indexOf(mediaIndex));
-  const switchView = (v: 'desktop' | 'mobile') => {
-    setView(v);
-    const first = media.map((_, i) => i).find(i => portrait(media[i]) === (v === 'mobile'));
-    if (first !== undefined) onMove(index, first);
-  };
+  // the lightbox steps between works
   const step = useCallback((dir: -1 | 1) => {
-    if (!product) return;
-    if (product.kind === 'artifacts' && list.length > 1){
-      onMove(index, list[(pos + dir + list.length) % list.length]);
-    } else if (items.length > 1){
-      onMove((index + dir + items.length) % items.length, 0);
-    }
-  }, [product, list, pos, items.length, index, onMove]);
+    if (product && items.length > 1) onMove((index + dir + items.length) % items.length, 0);
+  }, [product, items.length, index, onMove]);
   const swipe = useSwipe(step);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight'){ e.preventDefault(); step(1); }
@@ -365,8 +270,8 @@ function Lightbox({ items, index, mediaIndex, opener, currency, onClose, onMove,
   };
   if (!product) return null;
   const m = media[mediaIndex] || media[0];
-  const canStep = (artifact && list.length > 1) || items.length > 1;
-  return <div className={'kas-lb' + (artifact ? ' is-split' : '')} role="dialog" aria-modal="true" aria-label={product.title} ref={ref} onKeyDown={onKey}>
+  const canStep = items.length > 1;
+  return <div className="kas-lb" role="dialog" aria-modal="true" aria-label={product.title} ref={ref} onKeyDown={onKey}>
     <div className="kas-lb-backdrop" onClick={onClose} />
     <div className="kas-lb-stage" {...swipe}>
       {m ? <img key={m.url} className="kas-lb-img" src={m.url} alt={m.alt || product.title} decoding="async" draggable={false} /> : <div className="kas-lb-img kas-img-empty" />}
@@ -381,17 +286,12 @@ function Lightbox({ items, index, mediaIndex, opener, currency, onClose, onMove,
     <div className="kas-lb-caption">
       <div>
         <strong>{product.title}</strong>
-        {hasBoth && <div className="kas-lb-views" role="group" aria-label="Screenshots">
-          <button type="button" className={view === 'desktop' ? 'is-on' : ''} aria-pressed={view === 'desktop'} onClick={() => switchView('desktop')}>Desktop view</button>
-          <button type="button" className={view === 'mobile' ? 'is-on' : ''} aria-pressed={view === 'mobile'} onClick={() => switchView('mobile')}>Mobile view</button>
-        </div>}
         {/* descriptions are Markdown, rendered to safe HTML by the server (the same renderer as Tips) */}
         {product.descriptionHtml ? <div className="kas-lb-desc" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} /> : product.summary ? <p>{product.summary}</p> : null}
-        {artifact && list.length > 1 && <span className="kas-lb-count" aria-live="polite">{pos + 1} / {list.length}</span>}
         <Social product={product} />
         {product.rating && <Reviews slug={product.slug} />}
       </div>
-      {forSale(product) && product.sellable && product.prices[currency].available && <div className="kas-lb-buy"><PriceTag price={product.prices[currency]} /><BuyButton product={product} currency={currency} onBuy={(p, c) => { onClose(); onBuy(p, c, opener); }} /></div>}
+      {product.sellable && product.prices[currency].available && <div className="kas-lb-buy"><PriceTag price={product.prices[currency]} /><BuyButton product={product} currency={currency} onBuy={(p, c) => { onClose(); onBuy(p, c, opener); }} /></div>}
     </div>
   </div>;
 }
@@ -412,10 +312,10 @@ function Reviews({ slug }: { slug: string }){
   </ul>;
 }
 
-function SkeletonGrid({ kind }: { kind: Tab }){
+function SkeletonGrid(){
   return <div className="kas-panel" aria-busy="true" aria-label="Loading the store">
-    <ul className={kind === 'artzz' ? 'kas-art-grid' : 'kas-card-grid'}>
-      {Array.from({ length: kind === 'artzz' ? 8 : 4 }, (_, i) => <li key={i} className={`kas-skel ${kind === 'artzz' ? 'is-art' : 'is-card'}`} />)}
+    <ul className="kas-art-grid">
+      {Array.from({ length: 8 }, (_, i) => <li key={i} className="kas-skel is-art" />)}
     </ul>
   </div>;
 }

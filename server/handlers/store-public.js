@@ -41,10 +41,11 @@ export function productDto(p, now = new Date(), show = { ratings: true, download
 
 export async function catalog(ctx){
   const kind = ctx.url.searchParams.get('kind');
-  if (kind && kind !== 'artzz' && kind !== 'artifacts') throw new HttpError(400, 'Unknown store section.');
+  // the public store is Artzz only
+  if (kind && kind !== 'artzz') throw new HttpError(400, 'Unknown store section.');
   const db = await getDb();
-  const rows = await db.query(`${PRODUCT_SELECT} where p.status = 'published' and ($1 is null or p.kind = $1) order by p.kind, p.sort, p.created_at desc limit 500`, [kind || null]);
-  const categories = await db.query(`select kind, slug, name from categories where kind in ('artzz','artifacts') and ($1 is null or kind = $1) order by kind, sort, name`, [kind || null]);
+  const rows = await db.query(`${PRODUCT_SELECT} where p.status = 'published' and p.kind = 'artzz' order by p.sort, p.created_at desc limit 500`);
+  const categories = await db.query(`select kind, slug, name from categories where kind = 'artzz' order by sort, name`);
   const now = new Date(), show = await showFlags();
   return json({ products: rows.map(r => productDto(r, now, show)), categories }, 200, PUBLIC_CACHE);
 }
@@ -53,7 +54,7 @@ export async function product(ctx){
   const slug = ctx.params.slug;
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new HttpError(404, 'Product not found.');
   const db = await getDb();
-  const row = await db.maybeOne(`${PRODUCT_SELECT} where p.status = 'published' and p.slug = $1`, [slug]);
+  const row = await db.maybeOne(`${PRODUCT_SELECT} where p.status = 'published' and p.kind = 'artzz' and p.slug = $1`, [slug]);
   if (!row) throw new HttpError(404, 'Product not found.');
   return json({ product: productDto(row, new Date(), await showFlags()) }, 200, PUBLIC_CACHE);
 }

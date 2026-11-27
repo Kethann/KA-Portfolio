@@ -40,16 +40,16 @@ test('catalog lists published products only, with both currencies and category',
   const res = await app.call('GET', '/api/store/catalog');
   assert.equal(res.status, 200);
   const slugs = res.json.products.map(p => p.slug).sort();
-  assert.deepEqual(slugs, ['poster-1', 'ui-kit']);
-  const kit = res.json.products.find(p => p.slug === 'ui-kit');
-  assert.equal(kit.prices.INR.amount, 149900); assert.equal(kit.prices.USD.amount, 2900);
-  assert.equal(kit.category.slug, 'templates'); assert.deepEqual(kit.techTags, ['React', 'Figma']);
+  assert.deepEqual(slugs, ['poster-1'], 'the public store lists Artzz only');
+  assert.ok(!res.json.categories.some(c => c.kind === 'artifacts'), 'no Artifacts categories either');
   assert.equal(res.json.products.find(p => p.slug === 'poster-1').prices.INR.available, false);
   const only = await app.call('GET', '/api/store/catalog?kind=artzz');
   assert.deepEqual(only.json.products.map(p => p.slug), ['poster-1']);
+  assert.equal((await app.call('GET', '/api/store/catalog?kind=artifacts')).status, 400);
   assert.equal((await app.call('GET', '/api/store/catalog?kind=hack')).status, 400);
   assert.equal((await app.call('GET', '/api/store/products/secret-draft')).status, 404, 'drafts are not reachable by slug');
-  assert.equal((await app.call('GET', '/api/store/products/ui-kit')).json.product.title, 'UI Kit');
+  assert.equal((await app.call('GET', '/api/store/products/ui-kit')).status, 404, 'Artifacts are not reachable by slug');
+  assert.equal((await app.call('GET', '/api/store/products/poster-1')).json.product.title, 'Poster');
   assert.ok(!JSON.stringify(res.json).includes('max_downloads'), 'internal fields stay internal');
 });
 
