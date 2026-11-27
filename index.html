@@ -1006,6 +1006,7 @@ html.ka-lite .about-stat::before{ background:linear-gradient(135deg, rgba(255,25
 .ig-follow:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
 .ig-grid{ list-style:none; margin:0; padding:0; display:grid; gap:clamp(6px,1vw,14px); grid-template-columns:repeat(3, minmax(0,1fr)); }
 @media (min-width:900px){ .ig-grid{ grid-template-columns:repeat(var(--ig-cols,6), minmax(0,1fr)); } }
+.ig-grid[hidden]{ display:none; }
 .ig-tile{ position:relative; display:block; aspect-ratio:1; overflow:hidden; border-radius:clamp(10px,1.2vw,16px);
   background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); color:#fff; text-decoration:none;
   opacity:0; transform:translateY(10px); transition:opacity .5s var(--ease-standard, ease), transform .5s var(--ease-standard, ease); }
@@ -2036,6 +2037,8 @@ html.ka-no-panda #panda-mascot, html.ka-no-panda .panda-bubble, html.ka-no-panda
 .skills-main{ min-width:0; }
 /* the category chips use the full width (one or two rows instead of three, no empty side); the board and the spotlight field share the row below */
 @media (min-width:901px){ .skills-layout{ row-gap:0; } .skills-main{ display:contents; } .skills-filter{ grid-column:1 / -1; } .skills-board{ grid-column:1; min-width:0; } .skills-field{ grid-column:2; grid-row:2; } }
+/* the spotlight field follows the list's height (up to its usual size), so a short skills list leaves no empty band below it */
+@media (min-width:901px){ .skills-field{ align-self:stretch; height:auto; max-height:var(--fh); min-height:min(var(--fh), 300px); } }
 @media (max-width:900px){
   .skills-layout{ grid-template-columns:minmax(0, 1fr); gap:8px; }
   .skills-field{ display:none; }
@@ -2122,7 +2125,7 @@ html.ka-no-panda #panda-mascot, html.ka-no-panda .panda-bubble, html.ka-no-panda
       <div class="skills-free" id="skills-free" aria-hidden="true"></div>
       <div class="gallery-head">
         <h2 id="skills-title">Skills</h2>
-        <p id="skills-intro">The tools, languages and crafts behind every frame and every build</p>
+        <p id="skills-intro">Design, motion and video: the tools and crafts behind every frame</p>
       </div>
       <p class="skills-meta" id="skills-meta"></p>
       <div class="skills-layout">
@@ -2227,13 +2230,14 @@ html.ka-no-panda #panda-mascot, html.ka-no-panda .panda-bubble, html.ka-no-panda
       a.setAttribute("aria-label", label);
       img.src = src; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer"; img.draggable = false;
       // an expired picture link: drop the tile rather than show a broken image
-      img.addEventListener("error", function(){ if (li.parentNode) li.parentNode.removeChild(li); if (!grid.children.length) feed.hidden = true; });
+      img.addEventListener("error", function(){ if (li.parentNode) li.parentNode.removeChild(li); if (!grid.children.length) followOnly(); });
       a.appendChild(img);
       if (ICONS[p.type]) a.insertAdjacentHTML("beforeend", ICONS[p.type]);
       if (p.caption){ var cap = document.createElement("p"); cap.className = "ig-cap"; cap.textContent = p.caption; a.appendChild(cap); }
       li.appendChild(a); tiles.push(li);
     });
-    if (!tiles.length){ feed.hidden = true; return; }
+    if (!tiles.length){ followOnly(); return; }
+    grid.hidden = false;
     grid.replaceChildren.apply(grid, tiles);
     feed.style.setProperty("--ig-cols", tiles.length <= 6 ? tiles.length : Math.ceil(tiles.length / 2));
     if (data.title) document.getElementById("ig-title").textContent = data.title;
@@ -2243,12 +2247,23 @@ html.ka-no-panda #panda-mascot, html.ka-no-panda .panda-bubble, html.ka-no-panda
     feed.hidden = false;
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ feed.classList.add("is-in"); }); });
   }
+  // No posts to show (Instagram not connected yet, or unreachable): just the heading and a Follow button,
+  // pointing at the Instagram link in the site's social links. Nothing at all when there is no such link.
+  function followOnly(){
+    var a = document.querySelector('#footer-links a[href*="instagram.com"]'), profile = a ? safeLink(a.href, /(^|\.)instagram\.com$/) : "";
+    if (!profile){ feed.hidden = true; return; }
+    var m = /instagram\.com\/([A-Za-z0-9._]{1,30})\/?$/.exec(profile.split(/[?#]/)[0]);
+    grid.hidden = true; grid.replaceChildren();
+    document.getElementById("ig-follow").href = profile; document.getElementById("ig-follow").hidden = false;
+    document.getElementById("ig-sub").textContent = m ? "@" + m[1] + " · posters, key art and behind the scenes" : "Posters, key art and behind the scenes";
+    feed.hidden = false; feed.classList.add("is-in");
+  }
   function load(){
     if (loaded) return; loaded = true;
     fetch(kaApiUrl("/api/instagram"), { headers: { Accept: "application/json" } })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(render)
-      .catch(function(){ feed.hidden = true; });
+      .catch(followOnly);
   }
   // the feed itself is hidden until loaded, so watch the end of the Portfolio section instead
   var anchor = document.getElementById("portfolio-coverflow") || feed;
