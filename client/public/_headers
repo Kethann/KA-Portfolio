@@ -31,9 +31,6 @@
 /assets/panda.js
   ! Cache-Control
   Cache-Control: no-cache
-/assets/sound.js
-  ! Cache-Control
-  Cache-Control: no-cache
 /assets/studio.js
   ! Cache-Control
   Cache-Control: no-cache
@@ -59,6 +56,3 @@
 /artifacts/thrive/manifest.webmanifest
   Cache-Control: no-cache
 
-# UI sounds: tiny, versioned by name; a day of caching, then rechecked
-/sounds/*
-  Cache-Control: public, max-age=86400

@@ -6,7 +6,7 @@
 //    type="text/plain" (so it does not run) and the Pages router (pages/_worker.js) switches on the chosen one
 //    before the page reaches the browser;
 //  - a version must keep the homepage contract V1 keeps: fade the #boot-veil out, and dispatch the
-//    'ka-sequence-complete' window event once the logo is fully revealed (the nav, sounds and pages wait for it).
+//    'ka-sequence-complete' window event once the logo is fully revealed (the nav and pages wait for it).
 //
 // V1 and V2 are LOCKED (V3 is the one being worked on; it gets locked in the same way when it is finished): its code must never change. tests/intro-lock.test.mjs fails the build if the fingerprint below no
 // longer matches the script, so a new idea always becomes a new version instead of an edit to V1.

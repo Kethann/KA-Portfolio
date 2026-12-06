@@ -1,5 +1,4 @@
 // Public site endpoints: config, portfolio document, contact form, notify-me list.
-import { SOUND_DEFAULTS } from '../../shared/sounds.js';
 import { introVersion, bubbleList, cleanBubbles, cleanWorld, worldSettings } from '../../shared/intros.js';
 import { SKILLS_ADDITIONS } from '../admin/site-document.js';
 import { json, readJson, HttpError } from '../core/http.js';
@@ -131,7 +130,8 @@ async function withSkillAdditions(value, revision){
 export async function loadSiteDocument(){
   const loaded = await getSettingWithRevision('site');
   const { value, revision } = loaded.value ? await withSkillAdditions(loaded.value, loaded.revision) : loaded;
-  if (value) return { ...value, stats: value.stats || STATS_DEFAULT, skills: value.skills || SKILLS_DEFAULT, about: value.about || ABOUT_DEFAULT, sounds: value.sounds || SOUND_DEFAULTS, intro: { version: introVersion(value.intro?.version), ...(cleanBubbles(value.intro?.bubbles) ? { bubbles: cleanBubbles(value.intro?.bubbles) } : {}), ...(cleanWorld(value.intro?.world) ? { world: cleanWorld(value.intro?.world) } : {}) }, revision };   // sites saved before About numbers / Skills existed
+  if (value){ delete value.sounds; if (value.visibility) delete value.visibility.menuSound; }   // sites saved while UI sounds existed
+  if (value) return { ...value, stats: value.stats || STATS_DEFAULT, skills: value.skills || SKILLS_DEFAULT, about: value.about || ABOUT_DEFAULT, intro: { version: introVersion(value.intro?.version), ...(cleanBubbles(value.intro?.bubbles) ? { bubbles: cleanBubbles(value.intro?.bubbles) } : {}), ...(cleanWorld(value.intro?.world) ? { world: cleanWorld(value.intro?.world) } : {}) }, revision };   // sites saved before About numbers / Skills existed
   const initial = { ...seed };
   delete initial.revision;
   const rev = await setSetting('site', initial, 0);

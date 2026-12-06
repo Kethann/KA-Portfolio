@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties,KeyboardEvent as ReactKeyboardEvent,MouseEvent as ReactMouseEvent,PointerEvent as ReactPointerEvent} from 'react';
 import {imageUrl,type Project} from './types';
-import {sfx} from './lib/sound/sfx';
 import {MOSAIC_DEFAULTS,applyOrder,knownRatio,layoutMosaic,measureRatio,mosaicTarget,rememberRatio,type MosaicSettings,type MosaicTile} from './mosaic-layout';
 
 export type StacksSettings={loop?:boolean;loops?:Record<string,boolean>;covers?:Record<string,string>;mosaic?:MosaicSettings};
@@ -87,7 +86,7 @@ function StackGrid({id,stacks,reduced,onOpen}:{id:string;stacks:Stack[];reduced:
     const g=sw.current;if(!g||g.id!==e.pointerId)return;sw.current=null;
     const deck=g.el.querySelector<HTMLElement>('.deck');if(deck){deck.style.transition='';deck.style.translate='';deck.style.rotate='';}
     const dx=e.clientX-g.x;
-    if(g.moved){suppress.current=performance.now()+400;if(e.type==='pointerup'&&Math.abs(dx)>36&&count>1){roll(g.name,dx<0?1:-1);sfx('stack.roll',{rate:dx<0?1.04:0.96});}}
+    if(g.moved){suppress.current=performance.now()+400;if(e.type==='pointerup'&&Math.abs(dx)>36&&count>1){roll(g.name,dx<0?1:-1);}}
   };
   // Magnetic pull: covers near the cursor lean toward it (tilt in 3D, lift, fan their card edges), eased every frame.
   // Only the inner deck moves (transform + custom properties), so it never fights the entrance animation.
@@ -563,11 +562,7 @@ function Coverflow({stack,loop,reduced,canHover,onClose,pins,onPin,startSlug}:{s
 
   const wrapD=(d:number)=>cfg.current.loop?mod(d+cfg.current.slots/2,cfg.current.slots)-cfg.current.slots/2:d;
   const clampTarget=(t:number)=>cfg.current.loop?t:clamp(t,0,cfg.current.n-1);
-  // each picture passing ticks softly: quicker spins tick faster and a little higher, and get softer (never harsh)
-  const lastTick=useRef(0);
-  const tickSound=()=>{const now=performance.now(),dt=Math.max(16,now-(lastTick.current||now-400));if(dt<85)return;lastTick.current=now;const speed=1000/dt;   // at most ~12 a second, so ticks never fuse into a hum
-    sfx('gallery.swipe',{rate:0.94+Math.min(speed,12)*0.02+(Math.random()-0.5)*0.06,volume:speed>6?Math.max(0.4,1-(speed-6)*0.08):1});};
-  const report=()=>{const a=mod(Math.round(st.current.target),cfg.current.n);if(a!==activeRef.current){activeRef.current=a;setActive(a);tickSound();}};
+  const report=()=>{const a=mod(Math.round(st.current.target),cfg.current.n);if(a!==activeRef.current){activeRef.current=a;setActive(a);}};
 
   const layout=useCallback(()=>{
     const s=st.current,{loop:lp,reduced:rd,slots:sl}=cfg.current,cw=s.cw;
@@ -657,7 +652,7 @@ function Coverflow({stack,loop,reduced,canHover,onClose,pins,onPin,startSlug}:{s
     if(!startSlug)return;
     const k=items.findIndex(x=>x.slug===startSlug);if(k<0)return;
     st.current.pos=k;st.current.target=k;activeRef.current=k;setActive(k);
-    viewingRef.current=true;setViewing(true);sfx('gallery.view');
+    viewingRef.current=true;setViewing(true);
   },[]);// eslint-disable-line react-hooks/exhaustive-deps
   // Measure the stage, size the cards, and keep them centred through resizes.
   useLayoutEffect(()=>{
@@ -684,9 +679,9 @@ function Coverflow({stack,loop,reduced,canHover,onClose,pins,onPin,startSlug}:{s
     const s=st.current;let best:HTMLElement|null=null,bd=9;
     for(let i=0;i<cfg.current.slots;i++){let d=i-s.pos;if(cfg.current.loop)d=mod(d+cfg.current.slots/2,cfg.current.slots)-cfg.current.slots/2;if(Math.abs(d)<bd){bd=Math.abs(d);best=magRefs.current[i];}}
     originRect.current=best?best.getBoundingClientRect():null;   // where the picture flies out from
-    viewingRef.current=true;setViewing(true);sfx('gallery.view');
+    viewingRef.current=true;setViewing(true);
   },[]);
-  function closeViewer(){viewingRef.current=false;setViewing(false);sfx('gallery.back');requestAnimationFrame(()=>{layout();kick();stageRef.current?.focus({preventScroll:true});});}
+  function closeViewer(){viewingRef.current=false;setViewing(false);requestAnimationFrame(()=>{layout();kick();stageRef.current?.focus({preventScroll:true});});}
   const centre=useCallback((slot:number)=>{
     const s=st.current;let d=slot-s.pos;if(cfg.current.loop)d=mod(d+cfg.current.slots/2,cfg.current.slots)-cfg.current.slots/2;
     const next=clampTarget(Math.round(s.pos+d));
@@ -847,7 +842,7 @@ function Mosaic({id,items,settings,reduced,pins,onPin}:{id:string;items:Project[
   const ordered=useMemo(()=>applyOrder(items,settings?.order),[items,settings?.order]);
   const cats=useMemo(()=>{const m=new Map<string,number>();ordered.forEach(p=>m.set(p.cat,(m.get(p.cat)||0)+1));return [...m];},[ordered]);
   const [cat,setCatState]=useState(()=>mosaicCat.get(id)||'all');
-  const setCat=(c:string)=>{mosaicCat.set(id,c);setCatState(c);sfx('stack.roll');};
+  const setCat=(c:string)=>{mosaicCat.set(id,c);setCatState(c);};
   const active=cat!=='all'&&cats.some(([c])=>c===cat)?cat:'all';
   const shown=useMemo(()=>active==='all'?ordered:ordered.filter(p=>p.cat===active),[ordered,active]);
   const wrapRef=useRef<HTMLDivElement>(null),rootRef=useRef<HTMLDivElement>(null);
@@ -872,9 +867,9 @@ function Mosaic({id,items,settings,reduced,pins,onPin}:{id:string;items:Project[
 
   function open(i:number,el:HTMLElement){
     openerSlug.current=shown[i].slug;origin.current=el.getBoundingClientRect();savedScroll.current=window.scrollY;
-    sfx('gallery.view');setViewing(i);
+   setViewing(i);
   }
-  const close=useCallback(()=>{setViewing(-1);sfx('gallery.back');},[]);
+  const close=useCallback(()=>{setViewing(-1);},[]);
   // Opening: the viewer takes the mosaic's place, so bring the panel's top into view when the tile was far down.
   // Closing: back to exactly where the visitor was, with focus on the picture they last viewed.
   const wasViewing=useRef(false);
@@ -980,7 +975,7 @@ export function WorkStacks({folders,images,stacks:settings,id='work',filter='all
     requestAnimationFrame(()=>rootRef.current?.scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'}));
   },[images]);
   const current=stacks.find(s=>s.name===open);
-  const close=useCallback(()=>{sfx('stack.close');setOpen(null);setStartSlug('');const el=opener.current;if(el)requestAnimationFrame(()=>el.isConnected&&el.focus({preventScroll:true}));},[]);
+  const close=useCallback(()=>{setOpen(null);setStartSlug('');const el=opener.current;if(el)requestAnimationFrame(()=>el.isConnected&&el.focus({preventScroll:true}));},[]);
   // switching between Stacks and Mosaic always lands on the overview, never inside an open stack
   const lastView=useRef(view);
   useEffect(()=>{if(lastView.current!==view){lastView.current=view;setOpen(null);setStartSlug('');}},[view]);
@@ -991,6 +986,6 @@ export function WorkStacks({folders,images,stacks:settings,id='work',filter='all
       ?<Coverflow key={current.name} stack={current} loop={settings?.loops?.[current.name]??(settings?.loop!==false)} reduced={reduced} canHover={canHover} onClose={close} pins={pinSet} onPin={onPin} startSlug={startSlug}/>
       :view==='mosaic'
         ?<Mosaic id={id} items={mosaicItems} settings={settings?.mosaic} reduced={reduced} pins={pinSet} onPin={onPin}/>
-        :<StackGrid id={id} stacks={stacks} reduced={reduced} onOpen={(name,el)=>{opener.current=el;sfx('stack.open');setOpen(name);}}/>}
+        :<StackGrid id={id} stacks={stacks} reduced={reduced} onOpen={(name,el)=>{opener.current=el;setOpen(name);}}/>}
   </section>;
 }

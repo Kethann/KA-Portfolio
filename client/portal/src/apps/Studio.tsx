@@ -166,7 +166,7 @@ function FeatureSwitches({ doc }: { doc: SiteDoc }){
       <div className="feature-grid">{sw('navAbout', 'About', 'with the Portfolio')}{sw('navContact', 'Contact')}{sw('navStore', 'Store')}{sw('navTypography', 'Typography studio')}</div>
     </div>
     <div className="stack"><div className="eyebrow">Items in the ☰ menu</div>
-      <div className="feature-grid">{sw('menuPortfolio', 'Portfolio')}{sw('menuTips', 'Tips')}{sw('menuUpscaler', 'Image Upscaler')}{sw('menuDemix', 'Demix Pro')}{sw('menuFullscreen', 'Full screen')}{sw('menuSound', 'Sound on / off')}</div>
+      <div className="feature-grid">{sw('menuPortfolio', 'Portfolio')}{sw('menuTips', 'Tips')}{sw('menuUpscaler', 'Image Upscaler')}{sw('menuDemix', 'Demix Pro')}{sw('menuFullscreen', 'Full screen')}</div>
     </div>
     <div className="stack"><div className="eyebrow">The panda</div>
       {sw('panda', 'Show the 3D panda by the chat button', 'it also naps on the board while the store is closed')}

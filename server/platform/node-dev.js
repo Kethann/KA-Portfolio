@@ -144,7 +144,7 @@ export async function createDevServer({ port = Number(env('PORT', 9878)), host =
         if (await sendFile(res, resolve(root, 'index.html'), 'no-cache')) return;
       }
       for (const [prefix, base, cache] of [['/dist/assets/', resolve(root, 'dist/assets'), 'no-cache'], ['/assets/', resolve(root, 'dist/assets'), 'no-cache'],
-        ['/images/', resolve(root, 'images'), 'public, max-age=86400, stale-while-revalidate=604800'], ['/sounds/', resolve(root, 'dist/sounds'), 'public, max-age=86400'], ['/portal/', resolve(root, 'dist/portal'), 'no-store']]){
+        ['/images/', resolve(root, 'images'), 'public, max-age=86400, stale-while-revalidate=604800'], ['/portal/', resolve(root, 'dist/portal'), 'no-store']]){
         if (path.startsWith(prefix)){
           let rel = path.slice(prefix.length) || 'index.html';
           if (prefix === '/portal/' && !extname(rel)) rel = 'index.html';     // single-page app

@@ -7,7 +7,6 @@ import { useFocusTrap, useMedia } from './hooks';
 import { postJson, publicConfig, formatPrice, ApiError, type Currency, type Product } from './api';
 import { reduce, initialState, stepOf, isStage, type Quote, type OrderResult, type Success, type PaymentMethod, type LicenseRef } from './checkout/machine';
 import { PassCard, CountingPrice } from './checkout/PassCard';
-import { sfx } from '../lib/sound/sfx';
 import { DemoPay } from './checkout/DemoPay';
 
 type Req = { mode: 'buy'; product: Product; currency: Currency; opener?: HTMLElement | null } | { mode: 'resend'; opener?: HTMLElement | null };
@@ -159,13 +158,13 @@ function Buy({ product, currency, onClose, onBusy }: { product: Product; currenc
   // success / failure feedback: confetti, gentle vibration
   useEffect(() => {
     if (s.phase === 'success'){
-      buzz([18, 40, 26]); sfx('store.paid');
+      buzz([18, 40, 26]);
       if (!reduced) import('./checkout/confetti').then(m => {
         const r = cardRef.current?.getBoundingClientRect();
         const host = (cardRef.current?.closest('.kas-modal') as HTMLElement | null) || document.body;   // inside the dialog, above its content
         m.burst(host, r ? { x: r.left + r.width / 2, y: r.top + r.height / 3 } : { x: innerWidth / 2, y: innerHeight / 3 });
       }).catch(() => {});
-    } else if (s.phase === 'failed'){ buzz([60, 50, 60]); sfx('store.failed'); }
+    } else if (s.phase === 'failed'){ buzz([60, 50, 60]); }
   }, [s.phase, reduced]);
 
   // After the PAID stamp lands, the card turns over once to show the license QR on its back, holds a moment, then turns back.
@@ -186,17 +185,17 @@ function Buy({ product, currency, onClose, onBusy }: { product: Product; currenc
     setCodeError(''); setCodeOk(''); setCodeBusy(true);
     try {
       const next = [...codes.filter(x => x !== c), c], q = await requestQuote(next, email.trim());
-      dispatch({ type: 'QUOTED', quote: q }); setCodes(next); setCode(''); sfx('store.coupon');
+      dispatch({ type: 'QUOTED', quote: q }); setCodes(next); setCode('');
       setCodeOk(q.discount > 0 ? `${c} applied: you save ${formatPrice(q.discount, q.currency)}` : `${c} applied`);
       if (q.total === 0 && q.subtotal > 0) celebrateFree(formatPrice(q.subtotal, q.currency), formatPrice(0, q.currency));
     }
-    catch (e){ setCodeError((e as Error).message); sfx('store.failed'); }
+    catch (e){ setCodeError((e as Error).message); }
     finally { setCodeBusy(false); }
   };
   // a paid item just became free: a popup for about two seconds, with confetti and a little buzz
   const freeTimer = useRef(0);
   const celebrateFree = (was: string, now: string) => {
-    setFreeWin({ was, now }); buzz([20, 50, 20, 50, 30]); sfx('store.paid');
+    setFreeWin({ was, now }); buzz([20, 50, 20, 50, 30]);
     clearTimeout(freeTimer.current); freeTimer.current = window.setTimeout(() => setFreeWin(null), reduced ? 1600 : 2300);
     if (!reduced) import('./checkout/confetti').then(m => {
       // the confetti goes in the popup itself, so it flies in front of the blur

@@ -3,7 +3,6 @@
 // browser; nothing is uploaded. The drawing stays in memory while the page is open.
 import { FONT_GROUPS, FONT_LIBRARY, fontStack, googleFontsUrl } from '../../../shared/fonts.js';
 import css from './studio.css?inline';
-import { sfx } from '../lib/sound/sfx';
 import {
   BRUSHES, BLENDS, FILTERS, DEFAULT_SETTINGS, MAX_POINTS, POINT_STRIDE, drawBackground, drawItem, drawSpaceFallback, isAlive, needsAnimation,
   newStroke, pushPoint, renderScene, replayTimeline, retimed, totalPoints, itemBox,
@@ -350,7 +349,6 @@ class Studio {
   }
   extend(e: PointerEvent){
     const st = this.current; if (!st) return;
-    sfx('studio.trail');   // off unless switched on in the portal; spaced out and pitch-varied by the engine
     const p = this.toWorld(e);
     // stabilizer (lazy follow): lighter on touch, where events are fewer and a heavy lag reads as stiff, straight lines
     const k = e.pointerType === 'touch' ? 0.55 : 0.9;
@@ -578,7 +576,6 @@ class Studio {
     const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    sfx('studio.export');
     this.announce(`Saved ${name}`);
   }
 

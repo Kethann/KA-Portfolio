@@ -1,8 +1,6 @@
 // One shared draft of the site document for the Studio and Content apps: edits in either window
 // show up in both, and one Save commits everything (the server checks the revision, so another
 // device's newer save is never overwritten silently).
-import { SOUND_DEFAULTS } from '../../../../shared/sounds.js';
-import type { SoundSettings } from '../../../../shared/sounds.js';
 import { useSyncExternalStore } from 'react';
 import { get, put } from '../api';
 import { PASS_DEFAULTS, type PassSettings } from '../../../src/store/checkout/PassCard';
@@ -25,12 +23,11 @@ export type SiteDoc = {
   featuredShow?: FeaturedShow | null;
   announcements?: AnnouncementItem[];
   revision: number; details: Record<string, any> & { customFonts: { family: string; url: string }[] }; folders: string[]; images: SiteImage[];
-  notice: Announcement; visibility: { navGallery: boolean; navAbout: boolean; navContact?: boolean; navStore?: boolean; navTypography?: boolean; menuTips?: boolean; menuDemix?: boolean; menuUpscaler?: boolean; menuPortfolio?: boolean; menuFullscreen?: boolean; menuSound?: boolean; panda?: boolean; autoFullscreen?: boolean; downloadFormat?: 'png' | 'jpeg'; protectImages?: boolean };
+  notice: Announcement; visibility: { navGallery: boolean; navAbout: boolean; navContact?: boolean; navStore?: boolean; navTypography?: boolean; menuTips?: boolean; menuDemix?: boolean; menuUpscaler?: boolean; menuPortfolio?: boolean; menuFullscreen?: boolean; panda?: boolean; autoFullscreen?: boolean; downloadFormat?: 'png' | 'jpeg'; protectImages?: boolean };
   stacks: { loop: boolean; loops?: Record<string, boolean>; covers: Record<string, string>; featured?: string[]; mosaic?: MosaicSettings }; layoutOverrides: Record<string, Record<string, { x: number; y: number; scale: number; width?: number }>>;
   branding: { enabled: boolean; logoUrl: string }; elementStyles: Record<string, any>; socialLinks: { label: string; url: string; icon: string }[];
   passCard: PassDraft;
   stats: StatsDraft;
-  sounds?: SoundSettings;
   intro?: { version: string; bubbles?: IntroBubbles; world?: IntroWorld };
   skills: SkillsDraft;
   about: AboutDraft;
@@ -80,7 +77,6 @@ function withDefaults(d: SiteDoc): SiteDoc {
     elementStyles: d.elementStyles || {}, socialLinks: d.socialLinks || [], passCard: { ...PASS_DRAFT_DEFAULTS, ...(d.passCard || {}) }, stats: d.stats ? { enabled: d.stats.enabled !== false, items: d.stats.items || [] } : STATS_DEFAULTS,
     // keep every intro setting (the bubbles AND Version 3's green world): dropping one here unpublished it on the next save
     intro: { version: d.intro?.version || 'v1', ...(d.intro?.bubbles ? { bubbles: d.intro.bubbles } : {}), ...(d.intro?.world ? { world: d.intro.world } : {}) },
-    sounds: d.sounds ? { ...SOUND_DEFAULTS, ...d.sounds, categories: { ...(d.sounds.categories || {}) }, events: { ...(d.sounds.events || {}) } } : structuredClone(SOUND_DEFAULTS),
     skills: d.skills ? { enabled: d.skills.enabled !== false, title: d.skills.title || 'Skills', intro: d.skills.intro || '', categories: d.skills.categories || [] } : { enabled: true, title: 'Skills', intro: '', categories: [] }, about: d.about ? { ...aboutDefaults(), ...d.about, journey: { ...ABOUT_DEFAULT.journey, ...(d.about.journey || {}) }, reel: { ...ABOUT_DEFAULT.reel, ...(d.about.reel || {}) } } : aboutDefaults(), details: { ...d.details, customFonts: d.details?.customFonts || [] } };
 }
 export function updateSite(fn: (d: SiteDoc) => SiteDoc){ if (state.doc) emit({ doc: fn(state.doc) }); }
