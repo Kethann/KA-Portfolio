@@ -14,9 +14,17 @@ const clamp=(v:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,v));
 const mod=(v:number,n:number)=>((v%n)+n)%n;
 /** Smallest exported width that is at least `min`, else the largest available. Uploaded images carry their own src. */
 function sized(p:Project,min:number){
-  if(p.src)return p.src;
+  if(p.src)return smallCopy(p.src,min);
   const widths=[...p.widths].sort((a,b)=>a-b),w=widths.find(x=>x>=min)||widths[widths.length-1];
   return w?`/images/${p.slug}-${w}.${avif?'avif':'webp'}`:`/images/${p.slug}-full.webp`;
+}
+/** Uploaded pictures have small copies (480 and 1080 px wide WebP) at a fixed place next to the original; grids, stacks
+ *  and carousels use them, the full-size viewer and downloads keep the original. Decoding dozens of originals (up to
+ *  ~2200x3100 each) ran phones out of memory, so the browser reloaded the page. A copy not made yet: the server sends the original. */
+export function smallCopy(src:string,min:number){
+  const m=/^\/__storage\/media\/images\/([A-Za-z0-9_-]+)\.(?:png|jpe?g|webp|avif)$/.exec(src);
+  if(!m||min>1080)return src;
+  return `/__storage/media/thumbs/${min<=560?480:1080}/${m[1]}.webp`;
 }
 /** Every export exists as AVIF (roughly a third smaller than WebP at the same quality). A one-pixel probe
  *  decides once; until it answers (a few ms, long before a stack is on screen) WebP is used. */
@@ -53,7 +61,7 @@ function StackImg({p,min,alt,eager}:{p:Project;min:number;alt:string;eager?:bool
   // an image already in the browser cache can finish before React hears its load event
   useLayoutEffect(()=>{const i=ref.current;if(i&&i.complete&&i.naturalWidth)setState('ok');},[src]);
   if(state==='failed')return <span className="img-fallback" aria-hidden={alt?undefined:true}>{alt||p.title}</span>;
-  const onError=()=>{const full=p.src?'':`/images/${p.slug}-full.webp`;if(full&&src!==full)setSrc(full);else setState('failed');};
+  const onError=()=>{const full=p.src?p.src:`/images/${p.slug}-full.webp`;if(full&&src!==full)setSrc(full);else setState('failed');};
   const fx=p.focusX??50,fy=p.focusY??50,zm=p.zoom??1;
   const frame:CSSProperties|undefined=(fx!==50||fy!==50||zm!==1)?{objectPosition:`${fx}% ${fy}%`,transformOrigin:`${fx}% ${fy}%`,...(zm>1?{transform:`scale(${zm})`}:{})}:undefined;
   return <img ref={ref} src={src} alt={alt} style={frame} className={state==='ok'?'is-in':''} loading={eager?'eager':'lazy'} decoding="async" draggable={false}

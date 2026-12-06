@@ -79,7 +79,28 @@ export async function upload(file: File, kind: 'image' | 'font' | 'deliverable',
   const sig = await post<UploadSig>('/uploads', { kind, contentType: type, bytes: file.size, filename: file.name });
   if (sig.chunked) await uploadInParts(file, sig, type, onProgress);
   else await sendBlob(sig.method || 'PUT', sig.uploadUrl, file, type, (n) => onProgress?.(n / file.size));
+  if (kind === 'image' && type !== 'image/gif') await uploadSmallCopies(file, sig.path).catch(() => {});   // never blocks the upload: the site falls back to the original
   return sig;
+}
+
+// Small copies (480 and 1080 px wide WebP) of an uploaded picture. The site shows these in grids, stacks and
+// carousels and keeps the original for the full-size viewer: phones run out of memory decoding dozens of originals.
+const SMALL_WIDTHS = [480, 1080] as const;
+async function uploadSmallCopies(file: File, path: string){
+  if (typeof createImageBitmap !== 'function') return;
+  const bitmap = await createImageBitmap(file);
+  try {
+    for (const w of SMALL_WIDTHS){
+      const scale = Math.min(1, w / bitmap.width), cw = Math.max(1, Math.round(bitmap.width * scale)), ch = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+      const g = canvas.getContext('2d'); if (!g) return;
+      g.imageSmoothingQuality = 'high'; g.drawImage(bitmap, 0, 0, cw, ch);
+      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', 0.86));
+      if (!blob || blob.type !== 'image/webp') return;   // a browser that can't write WebP: the original is used
+      const sig = await post<UploadSig>('/uploads', { kind: 'thumb', of: path, width: w, contentType: 'image/webp', bytes: blob.size, filename: 'small.webp' });
+      await sendBlob(sig.method || 'PUT', sig.uploadUrl, blob, 'image/webp');
+    }
+  } finally { bitmap.close(); }
 }
 
 function sendBlob(method: string, url: string, body: Blob, type: string, onLoaded?: (bytes: number) => void){

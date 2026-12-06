@@ -93,7 +93,16 @@ async function storageRequest(request, env, ctx, url){
     if (hit) return hit;
   }
   const obj = await env.FILES.get(`${bucket}/${path}`, { range: request.headers, onlyIf: request.headers });
-  if (!obj) return text(404, 'Not found');
+  if (!obj){
+    // a small copy (thumbs/480 or thumbs/1080) not made yet: send the visitor to the original instead of a broken picture;
+    // not cached, so the copy is used as soon as it exists
+    const t = bucket === 'media' && /^thumbs\/(?:480|1080)\/([A-Za-z0-9_-]+)\.webp$/.exec(path);
+    if (t){
+      const found = (await env.FILES.list({ prefix: `media/images/${t[1]}.`, limit: 1 })).objects[0];
+      if (found) return new Response(null, { status: 302, headers: { ...SECURITY, Location: '/__storage/' + found.key, 'Cache-Control': 'no-store' } });
+    }
+    return text(404, 'Not found');
+  }
   const headers = new Headers(SECURITY);
   obj.writeHttpMetadata(headers);
   headers.set('ETag', obj.httpEtag);

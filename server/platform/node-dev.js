@@ -3,7 +3,7 @@
 // and local file storage under .data/, so no accounts are needed to work on the site.
 import { config } from 'dotenv';
 import { createServer } from 'node:http';
-import { readFile, stat, mkdir, writeFile, rm } from 'node:fs/promises';
+import { readFile, readdir, stat, mkdir, writeFile, rm } from 'node:fs/promises';
 import { randomBytes, createHash } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { createReadStream, createWriteStream } from 'node:fs';
@@ -130,6 +130,13 @@ export async function createDevServer({ port = Number(env('PORT', 9878)), host =
         const dl = url.searchParams.get('download');
         if (dl) res.setHeader('Content-Disposition', `attachment; filename="${dl.replace(/["\\\r\n]/g, '')}"`);
         if (file && await sendFile(res, file, isPublic ? 'public, max-age=300' : 'no-store')) return;
+        // a small copy not made yet: the original instead (same as the Worker)
+        const t = isPublic && /^thumbs\/(?:480|1080)\/([A-Za-z0-9_-]+)\.webp$/.exec(objectPath);
+        if (t){
+          const dir = resolve(storage.root, 'media', 'images');
+          const name = (await readdir(dir).catch(() => [])).find(n => n.startsWith(t[1] + '.'));
+          if (name){ res.writeHead(302, { Location: '/__storage/media/images/' + name, 'Cache-Control': 'no-store' }); return res.end(); }
+        }
         res.writeHead(404); return res.end();
       }
       if (path === '/' || path === '/index.html' || path === '/crystal'){

@@ -59,6 +59,14 @@ export async function signUpload(ctx){
     if (!FONT_TYPES[type]) throw new HttpError(400, 'Upload a WOFF2, WOFF, TTF or OTF font.');
     if (bytes > 50 * MB) throw new HttpError(400, 'Fonts can be up to 50 MB.');
     bucket = 'media'; path = `fonts/${randomToken(9)}.${FONT_TYPES[type]}`;
+  } else if (kind === 'thumb'){
+    // a small copy (480 or 1080 wide WebP) of an uploaded picture, made in the portal right after the picture itself;
+    // it sits at a fixed place next to it (thumbs/<width>/<name>.webp), so the site finds it without any saved setting
+    const of = /^images\/([A-Za-z0-9_-]+)\.(png|jpg|webp|avif)$/.exec(str(body.of, { max: 120 }));
+    const w = Number(body.width);
+    if (!of || (w !== 480 && w !== 1080)) throw new HttpError(400, 'Unknown picture for the small copy.');
+    if (type !== 'image/webp' || bytes > 8 * MB) throw new HttpError(400, 'The small copy must be a WebP under 8 MB.');
+    bucket = 'media'; path = `thumbs/${w}/${of[1]}.webp`;
   } else if (kind === 'deliverable'){
     bucket = 'deliverables'; path = `files/${randomToken(12)}/${name}`;
   } else throw new HttpError(400, 'Unknown upload type.');
