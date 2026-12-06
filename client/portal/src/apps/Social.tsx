@@ -37,7 +37,6 @@ export default function Social({ route, go, active }: AppProps){
   const [filter, setFilter] = useState<'all' | 'draft' | 'scheduled' | 'posted'>('all');
   const [q, setQ] = useState('');
   const [connect, setConnect] = useState(false);
-  const [igOpen, setIgOpen] = useState(false);
   const toast = useToast();
   const data = s.data;
   const rows = useMemo(() => (data?.posts || []).filter(p => (filter === 'all' || (filter === 'scheduled' ? p.status === 'scheduled' || p.status === 'sending' : filter === 'draft' ? p.status === 'draft' || p.status === 'failed' : p.status === 'posted'))
@@ -48,7 +47,6 @@ export default function Social({ route, go, active }: AppProps){
   return (
     <div className="app">
       <WinTools>
-        <button type="button" className="btn sm ghost" onClick={() => setIgOpen(true)}><Icon name="image" /> Instagram feed</button>
         <button type="button" className={'btn sm' + (data?.settings.connected ? '' : ' ghost')} onClick={() => setConnect(true)}><Icon name="link" /> {data?.settings.connected ? 'Connected' : 'Connect'}</button>
         <button type="button" className="btn primary sm" onClick={() => go('new')}><Icon name="plus" /> New post</button>
       </WinTools>
@@ -86,7 +84,6 @@ export default function Social({ route, go, active }: AppProps){
         </div>
       )}
       {connect && data && <ConnectModal settings={data.settings} onClose={() => setConnect(false)} onSaved={(st) => { s.setData(d => d ? { ...d, settings: st } : d); toast.show('Saved', { tone: 'success' }); }} />}
-      {igOpen && <InstagramModal onClose={() => setIgOpen(false)} />}
     </div>
   );
 }
@@ -327,59 +324,6 @@ function PortfolioPicker({ onClose, onPick, taken }: { onClose: () => void; onPi
             return <li key={i.id}><button type="button" aria-pressed={on} disabled={dup} className={on ? 'on' : ''} title={dup ? 'Already on this post' : i.title} onClick={() => setChosen(c => on ? c.filter(x => x !== url) : [...c, url])}>
               <img src={thumb(i, 480)} alt="" loading="lazy" /><span className="truncate">{i.title}</span>{on && <span className="sp-tick"><Icon name="check" size={12} /></span>}</button></li>; })}
         </ul>)}
-    </Modal>
-  );
-}
-
-// ---- the Instagram feed at the bottom of Portfolio ----------------------------------------------------
-type IgSettings = { connected: boolean; username: string; enabled: boolean; count: number; title: string; tokenRenewedAt: string | null; tokenExpiresAt: string | null; lastFetchAt: string | null; posts: number; lastError: string };
-function InstagramModal({ onClose }: { onClose: () => void }){
-  const toast = useToast();
-  const confirm = useConfirm();
-  const s = useLoad<{ settings: IgSettings; limits: { min: number; max: number } }>('/instagram');
-  const [token, setToken] = useState('');
-  const [form, setForm] = useState<{ enabled: boolean; count: number; title: string } | null>(null);
-  const live = s.data?.settings;
-  useEffect(() => { if (live && !form) setForm({ enabled: live.enabled, count: live.count, title: live.title }); }, [live, form]);
-  const apply = (st: IgSettings) => s.setData(d => d ? { ...d, settings: st } : d);
-  const save = async (extra: object = {}) => {
-    const r = await put<{ settings: IgSettings }>('/instagram', { ...(form || {}), ...(token.trim() ? { token: token.trim() } : {}), ...extra });
-    apply(r.settings); setToken(''); return r.settings;
-  };
-  const lim = s.data?.limits || { min: 3, max: 12 };
-  return (
-    <Modal title="Instagram feed" onClose={onClose} wide footer={<><button type="button" className="btn" onClick={onClose}>Close</button>
-      <AsyncButton className="btn primary" disabled={!form} onClick={async () => { try { await save(); toast.show('Saved', { tone: 'success' }); onClose(); } catch (e: any){ toast.error(e); } }}>Save</AsyncButton></>}>
-      {s.error && !s.data ? <ErrorState message={s.error} retry={s.reload} /> : !live || !form ? <SkeletonRows rows={4} /> : (
-        <div className="stack">
-          <p className="field-hint" style={{ margin: 0 }}>Your latest Instagram posts appear at the bottom of <b>Portfolio</b>. The site checks Instagram for new posts once an hour and renews the access token by itself every few days.</p>
-          {!live.connected && <ol className="social-steps">
-            <li>Your Instagram account must be a <b>Professional</b> account (Creator or Business): Instagram app &gt; Settings &gt; Account type and tools.</li>
-            <li>At <b>developers.facebook.com</b>, create an app, add the <b>Instagram</b> product and choose <b>API setup with Instagram login</b>.</li>
-            <li>Under <b>Generate access tokens</b>, add your Instagram account and press <b>Generate token</b>. Copy the token and paste it below.</li>
-          </ol>}
-          <Field label="Access token" hint={live.connected ? `Connected as @${live.username}. The token is stored encrypted and is never shown again. Paste a new one to replace it.` : 'Starts with IG… It works like a password: keep it private.'}>
-            <input type="password" autoComplete="off" value={token} placeholder={live.connected ? '•••••••• (saved)' : 'IGAA…'} onChange={e => setToken(e.target.value)} />
-          </Field>
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <AsyncButton className="btn sm" disabled={!live.connected && !token.trim()} onClick={async () => {
-              try { if (token.trim()) await save(); const r = await post<{ ok: boolean; note?: string; settings: IgSettings }>('/instagram/refresh'); apply(r.settings);
-                r.ok ? toast.show(`Fetched ${r.settings.posts} post${r.settings.posts === 1 ? '' : 's'}`, { tone: 'success' }) : toast.error(new Error(r.note || 'Instagram did not answer'));
-              } catch (e: any){ toast.error(e); } }}>{live.connected ? 'Fetch posts now' : 'Connect'}</AsyncButton>
-            {live.connected && <button type="button" className="btn sm ghost" onClick={async () => { if (await confirm({ title: 'Disconnect Instagram?', body: 'The feed disappears from the site until you connect again.', confirm: 'Disconnect', danger: true })){ try { await save({ clearToken: true }); } catch (e: any){ toast.error(e); } } }}>Disconnect</button>}
-            {live.connected && <Badge tone={live.lastError ? 'danger' : 'success'}>{live.lastError ? 'Problem' : `${live.posts} post${live.posts === 1 ? '' : 's'} showing`}</Badge>}
-            {live.lastFetchAt && <span className="faint" style={{ fontSize: 12 }}>Updated {ago(live.lastFetchAt)}</span>}
-          </div>
-          {live.lastError && <p className="field-hint" role="alert" style={{ margin: 0, color: 'var(--danger, #e5484d)' }}>{live.lastError}</p>}
-          {live.tokenExpiresAt && <p className="faint" style={{ margin: 0, fontSize: 12 }}>Token renewed {live.tokenRenewedAt ? ago(live.tokenRenewedAt) : ''}; valid until {dateTime(live.tokenExpiresAt)}.</p>}
-          <div className="eyebrow">On the site</div>
-          <Field label="Show the feed"><Switch checked={form.enabled} onChange={(v: boolean) => setForm({ ...form, enabled: v })} label="Show the Instagram feed" /></Field>
-          <Field label="Heading"><input value={form.title} maxLength={60} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="On Instagram" /></Field>
-          <Field label="Number of posts" hint={`${lim.min} to ${lim.max}. Six fill one row on a computer and two rows on a phone.`}>
-            <input type="number" min={lim.min} max={lim.max} value={form.count} onChange={e => setForm({ ...form, count: Math.max(lim.min, Math.min(lim.max, Number(e.target.value) || lim.min)) })} />
-          </Field>
-        </div>
-      )}
     </Modal>
   );
 }

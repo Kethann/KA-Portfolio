@@ -51,9 +51,6 @@ export const DEFAULTS = {
     customRules: []                   // the owner's own rules, added after the built-in ones
   },
   social: { webhook: '', webhookHost: '', defaultPlatforms: ['instagram'], defaultHashtags: [], signature: '', lastTest: null },   // webhook is stored encrypted
-  // the Instagram feed at the bottom of Portfolio (server/store/instagram.js); token is stored encrypted
-  instagram: { enabled: true, title: 'On Instagram', count: 6, token: '', username: '', userId: '', tokenRenewedAt: null, tokenExpiresAt: null,
-    cache: { at: null, posts: [] }, lastError: '', lastTryAt: null },
   email: { fromName: '', signature: '' },   // Content > Emails: the sender name and the sign-off on every email (empty = the site name)
   reports: { daily: false, weekly: true, email: '' },
   visitors: { retentionDays: 365 },   // visits older than this are deleted daily (0 = keep forever)
