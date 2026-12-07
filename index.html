@@ -48,7 +48,10 @@ if (KA_WALLPAPER){
   var ua = navigator.userAgent || "", c = navigator.connection || {};
   var inApp = /Snapchat|Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|LinkedInApp|Line\/|Twitter|Pinterest|MicroMessenger/i.test(ua);
   var weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || c.saveData === true || /(^|slow-)2g/.test(c.effectiveType || "");
-  window.kaLite = !!(inApp || weak);
+  // phones too: iPhone Safari never reports its memory or cores (deviceMemory is missing), so a phone could not be told apart
+  // from a weak one, and phones are the devices that ran out of memory and reloaded the page
+  var phone = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches && Math.min(screen.width || 9999, screen.height || 9999) <= 500);
+  window.kaLite = !!(inApp || weak || phone);
   window.kaInApp = inApp;
   if (window.kaLite) document.documentElement.classList.add("ka-lite");
 })();
