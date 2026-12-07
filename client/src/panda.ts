@@ -268,7 +268,7 @@ export async function mountPanda(host: HTMLElement, launcher: HTMLElement, optio
     if(canRender())draw(0);
   }
   const sizeObserver=new ResizeObserver(resize);sizeObserver.observe(host);
-  const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;visibility();});observer.observe(host);
+  const observer=new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;visibility();});observer.observe(host);
   document.addEventListener('visibilitychange',visibility,{signal});media.addEventListener('change',visibility,{signal});
   launcher.addEventListener('pointermove',event=>{
     if(media.matches||event.pointerType==='touch')return;
