@@ -16299,8 +16299,22 @@ window.addEventListener("ka-sequence-complete", function(){
         events: { onReady: function(){ ready = true; try { player.mute(); } catch (e){} if (wanted) playFront(); }, onStateChange: onState, onError: onVideoError }
       });
     }
+    // A YouTube player is a whole embedded page (tens of megabytes, plus video decoding): once the reel has been off screen
+    // for a few seconds it is taken down, and a new one is built when the reel comes back into view. On phones this keeps the
+    // browser from running out of memory while scrolling on to Portfolio.
+    var releaseTimer = 0;
+    function releasePlayer(){
+      releaseTimer = 0;
+      if (!player || wanted) return;
+      try { player.destroy(); } catch (e){}
+      player = null; ready = false;
+      var host = reel && reel.querySelector(".reel-player");
+      if (host && !document.getElementById("reel-yt")){ var d = document.createElement("div"); d.id = "reel-yt"; host.appendChild(d); }
+      if (!failed) setState("idle");
+    }
     function loadApi(){
-      if (apiAsked) return; apiAsked = true;
+      if (apiAsked){ if (!player && window.YT && YT.Player) buildPlayer(); return; }
+      apiAsked = true;
       if (window.YT && YT.Player){ buildPlayer(); return; }
       var prior = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = function(){ if (typeof prior === "function") prior(); buildPlayer(); };
@@ -16310,8 +16324,8 @@ window.addEventListener("ka-sequence-complete", function(){
     }
     function sync(){
       var should = !document.hidden && inView && !calm && !saver && !failed;
-      if (should && !wanted){ wanted = true; loadApi(); if (ready) playFront(); }
-      else if (!should && wanted){ wanted = false; clearTimeout(timer); if (player && ready){ try { player.pauseVideo(); } catch (e){} } if (!failed) setState("idle"); }
+      if (should && !wanted){ wanted = true; clearTimeout(releaseTimer); releaseTimer = 0; loadApi(); if (ready) playFront(); }
+      else if (!should && wanted){ wanted = false; clearTimeout(timer); if (player && ready){ try { player.pauseVideo(); } catch (e){} } if (!failed) setState("idle"); clearTimeout(releaseTimer); releaseTimer = setTimeout(releasePlayer, 4000); }
     }
     function renderReel(cfg){
       var first = !rCfg;
